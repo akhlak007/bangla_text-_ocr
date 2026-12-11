@@ -10,11 +10,11 @@ It is **not accuracy-qualified for production handwriting workloads**. The activ
 
 ## Verified Evidence
 
-- Python: 18 tests pass, including real local-model REST inference, public-package behavior, database/HITL safeguards, cloud mocks, routing fallback, preprocessing, metrics, active-model provenance, and both smoke trainers.
-- Packaging: editable installation and wheel build pass.
+- Python: 19 tests pass, including real local-model REST inference, public-package/CLI behavior, database/HITL safeguards, cloud mocks, routing fallback, preprocessing, metrics, active-model provenance, and both smoke trainers.
+- Packaging: editable installation, wheel build, and isolated installation of the wheel with real Orus inference pass. The required Orus runtime and license are included in the wheel.
 - Frontend: TypeScript and Vite production build pass (37 modules).
 - Benchmark: real offline Orus evaluation completed on four local test groups plus the Tagore mixed page; all measured rows had zero execution failures.
-- Calibration: 40 validation samples recommend `conf_low=0.75` and `conf_high=0.90`.
+- Calibration: a mode-stratified set of 40 validation samples (17 line, 23 page) using production preprocessing recommends `conf_low=0.70` and `conf_high=0.85`.
 - Preprocessing: 40 labeled line samples showed `raw` CER 0.4544 versus `safe_hybrid` CER 0.5312; default `auto` now uses raw for line mode and safe hybrid for page mode.
 - Training: Orus CPU smoke fine-tuning produced PT checkpoints and a 4.27 MB ONNX export with 1.0 argmax parity. Compact GraDeT smoke training produced a loadable checkpoint. These are functional artifacts, not accuracy-qualified models.
 
@@ -38,11 +38,11 @@ The final 10-sample-per-set run used active `Orus-OCR-0.1-alpha` weights identif
 
 | Set | Mode | Samples | CER | WER | Mean latency |
 |---|---|---:|---:|---:|---:|
-| Rupom held-out handwriting | line | 10 | 0.4243 | 0.6024 | 23.11 ms |
-| Degraded low-quality copies | line | 10 | 0.3596 | 0.6274 | 24.03 ms |
-| Ashraful Sohan test pages | page | 10 | 0.2205 | 0.6603 | 300.05 ms |
-| GlyphScribe unseen fonts | line | 10 | 0.7579 | 1.0167 | 12.78 ms |
-| Tagore mixed page | page | 1 | 0.2020 | 0.4651 | 383.49 ms |
+| Rupom held-out handwriting | line | 10 | 0.3255 | 0.5524 | 22.45 ms |
+| Degraded low-quality copies | line | 10 | 0.2848 | 0.4607 | 26.00 ms |
+| Ashraful Sohan test pages | page | 10 | 0.2205 | 0.6603 | 253.29 ms |
+| GlyphScribe unseen fonts | line | 10 | 0.7556 | 1.0500 | 10.89 ms |
+| Tagore mixed page | page | 1 | 0.2020 | 0.4651 | 320.98 ms |
 
 These small samples validate function and expose weaknesses; they are not sufficient for a general population accuracy claim. CER/WER above 1.0 is mathematically possible when insertions exceed reference length.
 
@@ -68,13 +68,16 @@ These small samples validate function and expose weaknesses; they are not suffic
 | 16 | License/attribution | Implemented | `LICENSE_NOTICES.md` and upstream licenses |
 | 17 | Manual action checklist | Implemented | `USER_ACTION_REQUIRED.md` |
 | 18 | Final technical audit | Implemented | This document |
-| 19 | Reusable Python module | Implemented | Installable `adaptive_bangla_htr` package and wheel |
+| 19 | Reusable Python module | Implemented | Installable `adaptive_bangla_htr` package, `bangla-htr` CLI, and isolated wheel inference |
 
 ## Security and Privacy
 
 - Offline mode is now the default in code, YAML, and `.env.example`.
 - Cloud calls require offline mode to be disabled, explicit per-request allowance, credentials, and quota availability.
 - Operational offline-mode changes, model activation, and training control require the admin token.
+- Feedback review/listing, stored feedback images, model management, and training controls require the admin token. Public submissions cannot set review, consent, or training-eligibility state.
+- CORS uses an explicit trusted-origin allowlist instead of a wildcard.
+- Model activation validates and loads a candidate before changing persistent or live active state, and unsupported GraDeT activation is rejected.
 - API keys are read from environment variables and are not returned by health endpoints.
 - Raw datasets, local databases, uploaded images, model binaries, environments, caches, and secrets are excluded from Git.
 

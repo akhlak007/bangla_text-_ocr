@@ -42,8 +42,8 @@ engines:
     weights_path: "models/gradet/gradet_htr.pth"
 
 hybrid:
-  conf_high: 0.90
-  conf_low: 0.75
+  conf_high: 0.85
+  conf_low: 0.70
   poor_quality_threshold: 0.35
   disagreement_cer_threshold: 0.25
   unreadable_conf_threshold: 0.45

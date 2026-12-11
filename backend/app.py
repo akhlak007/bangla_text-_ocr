@@ -53,9 +53,7 @@ class VerifyRequest(BaseModel):
 
 
 class FeedbackCreateRequest(BaseModel):
-    image_sha256: str
-    original_image_path: str | None = None
-    cropped_line_path: str | None = None
+    image_sha256: str = Field(pattern="^[0-9a-f]{64}$")
     line_index: int = 0
     bbox: list[float] | None = None
     local_prediction: str
@@ -63,10 +61,7 @@ class FeedbackCreateRequest(BaseModel):
     cloud_provider: str | None = None
     corrected_text: str
     source_model: str = "active-orus-local"
-    verification_status: str = Field(default="pending", pattern="^(pending|verified|rejected)$")
     dataset_license: str = "user-contributed"
-    consent_given: bool = False
-    training_eligible: bool = False
 
 
 class FeedbackUpdateRequest(BaseModel):
@@ -119,8 +114,8 @@ class AppState:
             gemini_engine=self.gemini,
             usage_store=self.usage_store,
             routing_config=HybridRoutingConfig(
-                conf_high=float(os.environ.get("HYBRID_CONF_HIGH", "0.90")),
-                conf_low=float(os.environ.get("HYBRID_CONF_LOW", "0.75")),
+                conf_high=float(os.environ.get("HYBRID_CONF_HIGH", "0.85")),
+                conf_low=float(os.environ.get("HYBRID_CONF_LOW", "0.70")),
                 offline_mode=self.offline_mode,
                 allow_cloud_default=self.allow_cloud_default,
             ),
@@ -170,10 +165,19 @@ def create_app(db_path: str | Path | None = None, pipeline: HybridOCRPipeline | 
         version="1.0.0",
         description="Local-first Bengali & English handwriting recognition with gated cloud fallback and HITL learning.",
     )
+    app.state.htr_state = state
 
+    allowed_origins = [
+        origin.strip()
+        for origin in os.environ.get(
+            "CORS_ALLOW_ORIGINS",
+            "http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:5173,http://localhost:5173",
+        ).split(",")
+        if origin.strip()
+    ]
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=allowed_origins,
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -335,14 +339,12 @@ def create_app(db_path: str | Path | None = None, pipeline: HybridOCRPipeline | 
 
     @app.post("/feedback")
     def submit_feedback(payload: FeedbackCreateRequest) -> dict[str, Any]:
-        orig_img_path = UPLOAD_CACHE_DIR / f"{Path(payload.image_sha256).name}.png"
-        if payload.original_image_path:
-            candidate = Path(payload.original_image_path)
-            if candidate.exists():
-                orig_img_path = candidate
+        orig_img_path = UPLOAD_CACHE_DIR / f"{payload.image_sha256}.png"
+        if not orig_img_path.exists():
+            raise HTTPException(status_code=404, detail="Uploaded source image was not found")
 
-        cropped_path = payload.cropped_line_path
-        if not cropped_path and orig_img_path.exists() and payload.bbox and len(payload.bbox) == 4:
+        cropped_path = None
+        if payload.bbox and len(payload.bbox) == 4:
             img = cv2.imread(str(orig_img_path))
             if img is not None:
                 h, w = img.shape[:2]
@@ -367,10 +369,10 @@ def create_app(db_path: str | Path | None = None, pipeline: HybridOCRPipeline | 
             cloud_provider=payload.cloud_provider,
             corrected_text=payload.corrected_text,
             source_model=payload.source_model,
-            verification_status=payload.verification_status,
+            verification_status="pending",
             dataset_license=payload.dataset_license,
-            consent_given=payload.consent_given,
-            training_eligible=payload.training_eligible,
+            consent_given=False,
+            training_eligible=False,
         )
         return {"ok": True, "item": item}
 
@@ -378,6 +380,7 @@ def create_app(db_path: str | Path | None = None, pipeline: HybridOCRPipeline | 
     def list_feedback(
         only_verified: bool = Query(False),
         only_training_eligible: bool = Query(False),
+        _auth: None = Depends(require_admin_auth),
     ) -> dict[str, Any]:
         items = state.db.list_feedback(
             only_verified=only_verified,
@@ -386,7 +389,11 @@ def create_app(db_path: str | Path | None = None, pipeline: HybridOCRPipeline | 
         return {"count": len(items), "items": items}
 
     @app.patch("/feedback/{item_id}")
-    def update_feedback(item_id: str, payload: FeedbackUpdateRequest) -> dict[str, Any]:
+    def update_feedback(
+        item_id: str,
+        payload: FeedbackUpdateRequest,
+        _auth: None = Depends(require_admin_auth),
+    ) -> dict[str, Any]:
         updated = state.db.update_feedback(
             item_id,
             corrected_text=payload.corrected_text,
@@ -400,7 +407,7 @@ def create_app(db_path: str | Path | None = None, pipeline: HybridOCRPipeline | 
         return {"ok": True, "item": updated}
 
     @app.get("/images/{filename}")
-    def get_cached_image(filename: str) -> FileResponse:
+    def get_cached_image(filename: str, _auth: None = Depends(require_admin_auth)) -> FileResponse:
         safe_name = Path(filename).name
         target = UPLOAD_CACHE_DIR / safe_name
         if not target.exists():
@@ -416,18 +423,51 @@ def create_app(db_path: str | Path | None = None, pipeline: HybridOCRPipeline | 
 
     @app.post("/models/activate")
     def activate_model(payload: ModelActivateRequest, _auth: None = Depends(require_admin_auth)) -> dict[str, Any]:
-        model = state.db.activate_model(payload.model_id)
+        model = state.db.get_model(payload.model_id)
         if not model:
             raise HTTPException(status_code=404, detail="Model version not found")
-        if model["engine"] == "orus" and Path(model["path"]).exists():
-            state.orus = OrusOCREngine(
-                weights_dir=state.orus.weights_dir,
-                rec_model_path=model["path"],
-                det_model_path=state.orus.det_model_path,
-                model_version=model["version"],
+        if model["engine"] != "orus":
+            raise HTTPException(
+                status_code=409,
+                detail="Runtime activation is currently supported only for Orus ONNX recognizers.",
             )
-            state.pipeline.orus = state.orus
-        return {"ok": True, "active_model": model}
+
+        model_path = Path(model["path"])
+        if not model_path.is_absolute():
+            model_path = PROJECT_ROOT / model_path
+        if not model_path.exists() or model_path.suffix.lower() != ".onnx":
+            raise HTTPException(status_code=400, detail="Model path must reference an existing ONNX file.")
+
+        candidate = OrusOCREngine(
+            weights_dir=state.orus.weights_dir,
+            rec_model_path=model_path,
+            det_model_path=state.orus.det_model_path,
+            threads=getattr(state.orus, "threads", 4),
+            model_version=model["version"],
+        )
+        try:
+            candidate.load()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Model failed validation: {exc}") from exc
+
+        previous_engine = state.orus
+        previous_active = next(
+            (entry for entry in state.db.list_models() if entry["engine"] == "orus" and entry["is_active"]),
+            None,
+        )
+        try:
+            state.orus = candidate
+            state.pipeline.orus = candidate
+            activated = state.db.activate_model(model["id"])
+            if not activated:
+                raise RuntimeError("Model registry activation failed")
+        except Exception:
+            state.orus = previous_engine
+            state.pipeline.orus = previous_engine
+            if previous_active:
+                state.db.activate_model(previous_active["id"])
+            raise
+        return {"ok": True, "active_model": activated}
 
     @app.get("/metrics")
     def get_metrics() -> dict[str, Any]:

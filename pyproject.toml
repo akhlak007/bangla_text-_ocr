@@ -19,6 +19,7 @@ dependencies = [
   "onnxruntime>=1.20",
   "opencv-python-headless>=4.10",
   "Pillow>=10.0",
+  "psutil>=6.0",
   "python-dotenv>=1.0",
   "python-multipart>=0.0.18",
   "regex>=2024.0",
@@ -29,5 +30,11 @@ dependencies = [
 [project.urls]
 Documentation = "https://github.com/Orus-Research/Orus-OCR-V1.0"
 
+[project.scripts]
+bangla-htr = "adaptive_bangla_htr.cli:main"
+
 [tool.setuptools.packages.find]
 include = ["adaptive_bangla_htr*", "backend*", "engines*", "preprocessing*", "verification*", "training*"]
+
+[tool.setuptools.package-data]
+"adaptive_bangla_htr._vendor.orus_runtime" = ["LICENSE"]

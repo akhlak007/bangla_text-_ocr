@@ -16,7 +16,7 @@ from engines.base import BaseOCREngine, LinePrediction, OCRResult
 from verification.bengali_text import detect_script, format_ocr_outputs
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-ORUS_SRC_DIR = PROJECT_ROOT / "third_party" / "Orus-OCR-V1.0" / "orus"
+ORUS_SRC_DIR = PROJECT_ROOT / "adaptive_bangla_htr" / "_vendor" / "orus_runtime"
 DEFAULT_ORUS_DIR = PROJECT_ROOT / "models" / "orus"
 
 REQUIRED_ORUS_FILES = [

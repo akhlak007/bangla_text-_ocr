@@ -126,13 +126,29 @@ def test_rest_api_endpoints_and_security(tmp_path, monkeypatch):
     )
     assert fb.status_code == 200
     item = fb.json()["item"]
+    assert item["verification_status"] == "pending"
+    assert item["consent_given"] is False
     assert item["training_eligible"] is False
 
     # Grant consent -> now eligible
-    upd = client.patch(f"/feedback/{item['id']}", json={"consent_given": True, "training_eligible": True})
+    assert client.patch(f"/feedback/{item['id']}", json={"consent_given": True}).status_code == 401
+    upd = client.patch(
+        f"/feedback/{item['id']}",
+        headers={"X-Admin-Token": "super-secret-admin-token"},
+        json={
+            "verification_status": "verified",
+            "consent_given": True,
+            "training_eligible": True,
+        },
+    )
     assert upd.status_code == 200
     assert upd.json()["item"]["training_eligible"] is True
-    eligible = client.get("/feedback", params={"only_training_eligible": "true"})
+    assert client.get("/feedback").status_code == 401
+    eligible = client.get(
+        "/feedback",
+        headers={"X-Admin-Token": "super-secret-admin-token"},
+        params={"only_training_eligible": "true"},
+    )
     assert eligible.status_code == 200
     assert eligible.json()["count"] == 1
     assert eligible.json()["items"][0]["id"] == item["id"]
@@ -140,6 +156,23 @@ def test_rest_api_endpoints_and_security(tmp_path, monkeypatch):
     datasets = client.get("/datasets")
     assert datasets.status_code == 200
     assert datasets.json()["verified_feedback_count"] == 1
+
+    # Cached source documents are reviewer-only.
+    image_name = data["stored_image_ref"].rsplit("/", 1)[-1]
+    assert client.get(f"/images/{image_name}").status_code == 401
+    assert client.get(
+        f"/images/{image_name}", headers={"X-Admin-Token": "super-secret-admin-token"}
+    ).status_code == 200
+
+    # Wildcard cross-origin access is not allowed.
+    preflight = client.options(
+        "/feedback",
+        headers={
+            "Origin": "https://attacker.example",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert preflight.headers.get("access-control-allow-origin") != "https://attacker.example"
 
     # Operational mode changes are privileged because disabling offline mode
     # can permit user-consented images to leave the machine.
@@ -156,14 +189,34 @@ def test_rest_api_endpoints_and_security(tmp_path, monkeypatch):
     # Model switching requires authorization and rejects unknown versions.
     models = client.get("/models").json()["models"]
     assert models
-    model_id = models[0]["id"]
+    model_id = next(model["id"] for model in models if model["engine"] == "orus")
     assert client.post("/models/activate", json={"model_id": model_id}).status_code == 401
+    gradet_id = next(model["id"] for model in models if model["engine"] == "gradet")
+    unsupported = client.post(
+        "/models/activate",
+        headers={"X-Admin-Token": "super-secret-admin-token"},
+        json={"model_id": gradet_id},
+    )
+    assert unsupported.status_code == 409
     missing_model = client.post(
         "/models/activate",
         headers={"X-Admin-Token": "super-secret-admin-token"},
         json={"model_id": "missing"},
     )
     assert missing_model.status_code == 404
+
+    missing_record = app.state.htr_state.db.register_model(
+        engine="orus",
+        version="missing-test-model",
+        path=str(tmp_path / "missing.onnx"),
+    )
+    missing_path = client.post(
+        "/models/activate",
+        headers={"X-Admin-Token": "super-secret-admin-token"},
+        json={"model_id": missing_record["id"]},
+    )
+    assert missing_path.status_code == 400
+    assert app.state.htr_state.db.get_model(missing_record["id"])["is_active"] is False
 
     # Batch limit is enforced before file processing.
     too_many = client.post(

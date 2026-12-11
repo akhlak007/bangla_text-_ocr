@@ -48,6 +48,7 @@ def verify(full: bool = False, benchmark_samples: int = 10) -> dict[str, Any]:
             [sys.executable, "-m", "pip", "wheel", ".", "--no-deps", "--wheel-dir", ".tmp/wheels"],
             PROJECT_ROOT,
         ),
+        ("installed_wheel_inference", [sys.executable, "scripts/smoke_installed_wheel.py"], PROJECT_ROOT),
     ]
     if npm:
         checks.append(("frontend_build", [npm, "run", "build"], PROJECT_ROOT / "frontend"))

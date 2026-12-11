@@ -9,23 +9,33 @@ export function DatasetManagerPage() {
   const [samples, setSamples] = useState<FeedbackItem[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
+  const [adminToken, setAdminToken] = useState("");
+  const [message, setMessage] = useState("");
 
   async function loadAll() {
-    const [dRes, fRes] = await Promise.all([
-      fetchDatasets(),
-      fetchFeedback(filterMode === "verified", filterMode === "eligible"),
-    ]);
+    const dRes = await fetchDatasets();
     setDatasets(dRes.datasets);
     setEligibleCount(dRes.verified_feedback_count);
-    setSamples(fRes.items);
+    if (adminToken) {
+      const fRes = await fetchFeedback(
+        adminToken,
+        filterMode === "verified",
+        filterMode === "eligible"
+      );
+      setSamples(fRes.items);
+      setMessage("");
+    } else {
+      setSamples([]);
+      setMessage("Enter the reviewer admin token to load retained correction samples.");
+    }
   }
 
   useEffect(() => {
     void loadAll();
-  }, [filterMode]);
+  }, [filterMode, adminToken]);
 
   async function saveLabel(id: string) {
-    await updateFeedback(id, { corrected_text: editDraft });
+    await updateFeedback(id, { corrected_text: editDraft }, adminToken);
     setEditingId(null);
     await loadAll();
   }
@@ -40,7 +50,17 @@ export function DatasetManagerPage() {
             human-corrected training samples.
           </p>
         </div>
-        <span className="badge badge-ok">Verified Training-Eligible Samples: {eligibleCount}</span>
+        <div className="row-flex">
+          <input
+            className="input"
+            type="password"
+            value={adminToken}
+            onChange={(event) => setAdminToken(event.target.value)}
+            placeholder="Reviewer admin token"
+            aria-label="Reviewer admin token"
+          />
+          <span className="badge badge-ok">Verified Training-Eligible Samples: {eligibleCount}</span>
+        </div>
       </div>
 
       <div className="card" style={{ marginBottom: 18 }}>
@@ -86,6 +106,7 @@ export function DatasetManagerPage() {
       </div>
 
       <div className="card">
+        {message ? <div className="alert">{message}</div> : null}
         <div className="row-flex" style={{ justifyContent: "space-between", marginBottom: 12 }}>
           <h3 style={{ margin: 0 }}>Verified Samples &amp; Label Editor</h3>
           <div className="row-flex">

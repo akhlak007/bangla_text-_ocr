@@ -38,13 +38,15 @@ export async function runOcr(params: {
   );
 }
 
-export async function fetchFeedback(onlyVerified = false, onlyEligible = false) {
+export async function fetchFeedback(adminToken: string, onlyVerified = false, onlyEligible = false) {
   const q = new URLSearchParams({
     only_verified: String(onlyVerified),
     only_training_eligible: String(onlyEligible),
   });
   return handleJson<{ count: number; items: import("./types").FeedbackItem[] }>(
-    await fetch(`${API_BASE}/feedback?${q}`)
+    await fetch(`${API_BASE}/feedback?${q}`, {
+      headers: { "X-Admin-Token": adminToken },
+    })
   );
 }
 
@@ -57,10 +59,7 @@ export async function submitFeedback(payload: {
   cloud_provider: string | null;
   corrected_text: string;
   source_model: string;
-  verification_status: "pending" | "verified" | "rejected";
   dataset_license: string;
-  consent_given: boolean;
-  training_eligible: boolean;
 }) {
   return handleJson<{ ok: boolean; item: import("./types").FeedbackItem }>(
     await fetch(`${API_BASE}/feedback`, {
@@ -79,15 +78,29 @@ export async function updateFeedback(
     consent_given?: boolean;
     training_eligible?: boolean;
     dataset_license?: string;
-  }
+  },
+  adminToken: string
 ) {
   return handleJson<{ ok: boolean; item: import("./types").FeedbackItem }>(
     await fetch(`${API_BASE}/feedback/${id}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Admin-Token": adminToken,
+      },
       body: JSON.stringify(payload),
     })
   );
+}
+
+export async function fetchProtectedImageUrl(imageSha256: string, adminToken: string) {
+  const response = await fetch(`${API_BASE}/images/${imageSha256}.png`, {
+    headers: { "X-Admin-Token": adminToken },
+  });
+  if (!response.ok) {
+    throw new Error((await response.text()) || `HTTP ${response.status}`);
+  }
+  return URL.createObjectURL(await response.blob());
 }
 
 export async function fetchDatasets() {

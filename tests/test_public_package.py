@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from adaptive_bangla_htr import BanglaHTR, RecognitionConfig, __version__
+from adaptive_bangla_htr.cli import build_parser
 from engines.base import LinePrediction, OCRResult
 from engines.hybrid_router import HybridOCRPipeline, HybridRoutingConfig
 
@@ -62,3 +63,12 @@ def test_public_package_validates_modes_and_configuration():
 
     with pytest.raises(ValueError, match="cannot be enabled"):
         RecognitionConfig(offline_mode=True, allow_cloud=True)
+
+
+def test_cli_contract_exposes_offline_recognition_options():
+    parser = build_parser()
+    args = parser.parse_args(["sample.png", "--mode", "line", "--json"])
+
+    assert args.image == Path("sample.png")
+    assert args.mode == "line"
+    assert args.json is True

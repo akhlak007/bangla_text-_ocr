@@ -80,10 +80,7 @@ export function PlaygroundPage() {
         cloud_provider: firstCloud?.[0] ?? null,
         corrected_text: line ? line.text : editableText,
         source_model: String(result.provenance.local_primary?.model_version || "Orus-OCR"),
-        verification_status: "pending",
         dataset_license: "user-contributed",
-        consent_given: false,
-        training_eligible: false,
       });
       setFeedbackNotice(`Queued line #${lineIdx + 1} for Human Correction Studio review.`);
     } catch (e) {

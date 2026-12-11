@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchFeedback, updateFeedback } from "../api";
+import { fetchFeedback, fetchProtectedImageUrl, updateFeedback } from "../api";
 import type { FeedbackItem } from "../types";
 
 export function CorrectionStudioPage() {
@@ -12,9 +12,15 @@ export function CorrectionStudioPage() {
   const [license, setLicense] = useState("user-contributed");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [adminToken, setAdminToken] = useState("");
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
 
   async function load() {
-    const res = await fetchFeedback(false, false);
+    if (!adminToken) {
+      setMsg("Enter the reviewer admin token to load retained documents.");
+      return;
+    }
+    const res = await fetchFeedback(adminToken, false, false);
     setItems(res.items);
     if (res.items.length > 0 && !selected) {
       selectItem(res.items[0]);
@@ -22,8 +28,25 @@ export function CorrectionStudioPage() {
   }
 
   useEffect(() => {
-    void load();
-  }, []);
+    if (!selected || !adminToken) {
+      setImageUrl(null);
+      return;
+    }
+    let active = true;
+    let objectUrl: string | null = null;
+    void fetchProtectedImageUrl(selected.image_sha256, adminToken)
+      .then((url) => {
+        objectUrl = url;
+        if (active) setImageUrl(url);
+      })
+      .catch((error) => {
+        if (active) setMsg(error instanceof Error ? error.message : String(error));
+      });
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [selected?.id, selected?.image_sha256, adminToken]);
 
   function selectItem(it: FeedbackItem) {
     setSelected(it);
@@ -46,7 +69,7 @@ export function CorrectionStudioPage() {
         consent_given: consent,
         training_eligible: eligible,
         dataset_license: license,
-      });
+      }, adminToken);
       setMsg("Saved verified correction.");
       setSelected(res.item);
       await load();
@@ -67,7 +90,17 @@ export function CorrectionStudioPage() {
             ground truth for periodic fine-tuning.
           </p>
         </div>
-        <button className="btn" onClick={() => void load()}>Refresh Queue</button>
+        <div className="row-flex">
+          <input
+            className="input"
+            type="password"
+            value={adminToken}
+            onChange={(event) => setAdminToken(event.target.value)}
+            placeholder="Reviewer admin token"
+            aria-label="Reviewer admin token"
+          />
+          <button className="btn" disabled={!adminToken} onClick={() => void load()}>Refresh Queue</button>
+        </div>
       </div>
 
       <div className="grid-2">
@@ -121,7 +154,7 @@ export function CorrectionStudioPage() {
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <div className="preview-stage">
-                <img src={`/images/${selected.image_sha256}.png`} alt="Source document" />
+                {imageUrl ? <img src={imageUrl} alt="Source document" /> : <div className="muted">Loading protected image…</div>}
               </div>
               <div>
                 <div className="muted">Local OCR Prediction ({selected.source_model})</div>

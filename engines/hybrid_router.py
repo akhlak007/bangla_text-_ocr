@@ -27,8 +27,8 @@ from verification.bengali_text import (
 
 @dataclass
 class HybridRoutingConfig:
-    conf_high: float = 0.90
-    conf_low: float = 0.75
+    conf_high: float = 0.85
+    conf_low: float = 0.70
     unreadable_conf_threshold: float = 0.40
     disagreement_cer_threshold: float = 0.25
     cloud_priority: list[str] = field(default_factory=lambda: ["gemini", "nvidia"])

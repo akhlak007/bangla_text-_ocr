@@ -36,6 +36,12 @@ result = ocr.recognize("handwritten-page.jpg", mode="page")
 print(result["final_text_verbatim"])
 ```
 
+The installed package also provides an offline command:
+
+```powershell
+bangla-htr handwritten-page.jpg --mode page --json
+```
+
 The `source` may be a filesystem path, encoded image bytes, or an OpenCV-style NumPy array. Use `mode="line"` for an already cropped text line. The default `auto` preprocessing uses the measured `raw` preset for line crops and `safe_hybrid` for full pages.
 
 To allow cloud fallback, construct `RecognitionConfig(offline_mode=False, allow_cloud=True)` and supply the relevant key. Sensitive inputs remain protected by the per-call consent controls.
@@ -46,7 +52,8 @@ Runtime defaults are documented in `configs/default.yaml`. Copy `.env.example` t
 
 - `GEMINI_API_KEY`: optional Gemini image-capable model discovery and recognition.
 - `NVIDIA_API_KEY`: optional NVIDIA Nemotron Parse recognition.
-- `OCR_ADMIN_TOKEN`: required for model activation and training start/cancel endpoints.
+- `OCR_ADMIN_TOKEN`: required for feedback review/images, model activation, and training start/cancel endpoints.
+- `CORS_ALLOW_ORIGINS`: comma-separated trusted dashboard origins; defaults to local development origins.
 - `HF_TOKEN`: optional access to datasets or models whose owners require authentication.
 
 Do not commit `.env`. Cloud requests can incur provider-side data handling and quota implications; the dashboard and Python API keep cloud use disabled unless explicitly allowed.
@@ -82,6 +89,8 @@ Local CPU smoke checks:
 ```
 
 Full fine-tuning is intended for a GPU. Generated Colab and Kaggle notebooks are in `notebooks/`. Only reviewed corrections with explicit consent and `training_eligible=true` may enter the correction-based training set.
+
+Public feedback submission accepts only the SHA-256 identifier of an image already uploaded to the server. Review status, consent, eligibility, feedback listings, and stored images are server-controlled and require the admin token.
 
 ## Project map
 

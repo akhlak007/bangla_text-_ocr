@@ -32,13 +32,13 @@
       "step": 1,
       "train_loss": 6.56349,
       "lr": 4.000000000000001e-08,
-      "elapsed_sec": 0.14
+      "elapsed_sec": 0.13
     },
     {
       "step": 2,
       "train_loss": 9.20068,
       "lr": 1.38391806550036e-05,
-      "elapsed_sec": 0.24,
+      "elapsed_sec": 0.26,
       "val_loss": 4.50352,
       "val_cer": 1.0
     }

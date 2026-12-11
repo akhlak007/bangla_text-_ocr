@@ -169,10 +169,11 @@ def evaluate_engine(
     proc = psutil.Process(os.getpid())
     summary_rows: list[dict[str, Any]] = []
     error_examples: list[dict[str, Any]] = []
-    preproc = Preprocessor(PreprocessConfig.from_preset("safe_hybrid"))
 
     for set_name, cfg in bench_sets.items():
         mode = cfg["mode"]
+        resolved_preset = "raw" if mode == "line" else "safe_hybrid"
+        preproc = Preprocessor(PreprocessConfig.from_preset(resolved_preset))
         items = cfg["items"]
         cers, wers, gers, exacts, latencies = [], [], [], [], []
         conj_errs, conj_refs, unreadable_cnt = 0, 0, 0
@@ -246,6 +247,7 @@ def evaluate_engine(
                 "engine": engine_label,
                 "dataset": set_name,
                 "mode": mode,
+                "resolved_preset": resolved_preset,
                 "samples": measured,
                 "failures": failures,
                 "status": "measured" if measured else "failed_no_successful_samples",
@@ -320,7 +322,7 @@ def run_all_benchmarks(max_per_set: int = 50, cloud_budget: int = 5, allow_cloud
     metadata = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "command_scope": {"max_per_set": max_per_set, "cloud_budget": cloud_budget, "allow_cloud": allow_cloud},
-        "preprocessing_preset": "safe_hybrid",
+        "preprocessing_preset": "auto (raw for line, safe_hybrid for page)",
         "python": sys.version,
         "platform": platform.platform(),
         "cpu": platform.processor(),
@@ -380,6 +382,7 @@ def run_all_benchmarks(max_per_set: int = 50, cloud_budget: int = 5, allow_cloud
                 "engine": "GraDeT-HTR",
                 "dataset": "ALL",
                 "mode": "word/line",
+                "resolved_preset": "unavailable",
                 "samples": 0,
                 "failures": 0,
                 "status": "blocked_requires_author_weights",
@@ -419,6 +422,7 @@ def run_all_benchmarks(max_per_set: int = 50, cloud_budget: int = 5, allow_cloud
                 "engine": "NVIDIA Nemotron 3.5 Parse",
                 "dataset": "rupom_budget_sample",
                 "mode": "line",
+                "resolved_preset": "raw",
                 "samples": 0,
                 "failures": 0,
                 "status": "skipped_no_api_key" if not nvidia.health_check()["api_key_configured"] else "skipped_offline_budget",
@@ -450,6 +454,7 @@ def run_all_benchmarks(max_per_set: int = 50, cloud_budget: int = 5, allow_cloud
                 "engine": "Google Gemini Vision",
                 "dataset": "rupom_budget_sample",
                 "mode": "line",
+                "resolved_preset": "raw",
                 "samples": 0,
                 "failures": 0,
                 "status": "skipped_no_api_key" if not gemini.health_check()["api_key_configured"] else "skipped_offline_budget",
@@ -485,12 +490,12 @@ def run_all_benchmarks(max_per_set: int = 50, cloud_budget: int = 5, allow_cloud
         "",
         "## Measured Results",
         "",
-        "| Engine | Dataset | Mode | Samples | Failures | Status | CER | WER | Grapheme ER | Conjunct ER | Exact Match | Latency (ms) | Peak RSS (MB) | API Calls/Doc |",
-        "|---|---|---|---:|---:|---|---|---|---|---|---|---|---|---:|",
+        "| Engine | Dataset | Mode | Preset | Samples | Failures | Status | CER | WER | Grapheme ER | Conjunct ER | Exact Match | Latency (ms) | Peak RSS (MB) | API Calls/Doc |",
+        "|---|---|---|---|---:|---:|---|---|---|---|---|---|---|---|---:|",
     ]
     for r in all_rows:
         md.append(
-            f"| {r['engine']} | {r['dataset']} | {r['mode']} | {r['samples']} | {r['failures']} | {r['status']} | "
+            f"| {r['engine']} | {r['dataset']} | {r['mode']} | {r['resolved_preset']} | {r['samples']} | {r['failures']} | {r['status']} | "
             f"{r['cer']} | {r['wer']} | {r['grapheme_er']} | {r['conjunct_er']} | "
             f"{r['exact_match_rate']} | {r['mean_latency_ms']} | {r['peak_rss_mb']} | {r['api_calls_per_doc']} |"
         )

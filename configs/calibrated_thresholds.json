@@ -1,43 +1,137 @@
 {
   "validation_samples": 40,
-  "recommended_conf_low": 0.75,
-  "recommended_conf_high": 0.9,
+  "recommended_conf_low": 0.7,
+  "recommended_conf_high": 0.85,
+  "composition": {
+    "line": 17,
+    "page": 23
+  },
+  "by_mode": {
+    "line": {
+      "samples": 17,
+      "resolved_preset": "raw",
+      "recommended_conf_low": 0.7,
+      "recommended_conf_high": 0.85,
+      "sweep": [
+        {
+          "threshold": 0.55,
+          "accepted_pct": 0.0,
+          "accepted_mean_cer": null,
+          "flagged_mean_cer": 0.6082
+        },
+        {
+          "threshold": 0.65,
+          "accepted_pct": 0.0,
+          "accepted_mean_cer": null,
+          "flagged_mean_cer": 0.6082
+        },
+        {
+          "threshold": 0.75,
+          "accepted_pct": 0.0,
+          "accepted_mean_cer": null,
+          "flagged_mean_cer": 0.6082
+        },
+        {
+          "threshold": 0.8,
+          "accepted_pct": 0.0,
+          "accepted_mean_cer": null,
+          "flagged_mean_cer": 0.6082
+        },
+        {
+          "threshold": 0.85,
+          "accepted_pct": 0.0,
+          "accepted_mean_cer": null,
+          "flagged_mean_cer": 0.6082
+        },
+        {
+          "threshold": 0.9,
+          "accepted_pct": 0.0,
+          "accepted_mean_cer": null,
+          "flagged_mean_cer": 0.6082
+        }
+      ]
+    },
+    "page": {
+      "samples": 23,
+      "resolved_preset": "safe_hybrid",
+      "recommended_conf_low": 0.7,
+      "recommended_conf_high": 0.85,
+      "sweep": [
+        {
+          "threshold": 0.55,
+          "accepted_pct": 100.0,
+          "accepted_mean_cer": 0.1747,
+          "flagged_mean_cer": null
+        },
+        {
+          "threshold": 0.65,
+          "accepted_pct": 100.0,
+          "accepted_mean_cer": 0.1747,
+          "flagged_mean_cer": null
+        },
+        {
+          "threshold": 0.75,
+          "accepted_pct": 87.0,
+          "accepted_mean_cer": 0.1731,
+          "flagged_mean_cer": 0.1854
+        },
+        {
+          "threshold": 0.8,
+          "accepted_pct": 69.6,
+          "accepted_mean_cer": 0.1673,
+          "flagged_mean_cer": 0.1918
+        },
+        {
+          "threshold": 0.85,
+          "accepted_pct": 47.8,
+          "accepted_mean_cer": 0.1416,
+          "flagged_mean_cer": 0.2051
+        },
+        {
+          "threshold": 0.9,
+          "accepted_pct": 8.7,
+          "accepted_mean_cer": 0.0709,
+          "flagged_mean_cer": 0.1846
+        }
+      ]
+    }
+  },
   "sweep": [
     {
       "threshold": 0.55,
-      "accepted_pct": 100.0,
-      "accepted_mean_cer": 0.1655,
-      "flagged_mean_cer": null
+      "accepted_pct": 57.5,
+      "accepted_mean_cer": 0.1747,
+      "flagged_mean_cer": 0.6082
     },
     {
       "threshold": 0.65,
-      "accepted_pct": 100.0,
-      "accepted_mean_cer": 0.1655,
-      "flagged_mean_cer": null
+      "accepted_pct": 57.5,
+      "accepted_mean_cer": 0.1747,
+      "flagged_mean_cer": 0.6082
     },
     {
       "threshold": 0.75,
-      "accepted_pct": 87.5,
-      "accepted_mean_cer": 0.1598,
-      "flagged_mean_cer": 0.2057
+      "accepted_pct": 50.0,
+      "accepted_mean_cer": 0.1731,
+      "flagged_mean_cer": 0.5448
     },
     {
       "threshold": 0.8,
-      "accepted_pct": 72.5,
-      "accepted_mean_cer": 0.152,
-      "flagged_mean_cer": 0.201
+      "accepted_pct": 40.0,
+      "accepted_mean_cer": 0.1673,
+      "flagged_mean_cer": 0.4868
     },
     {
       "threshold": 0.85,
-      "accepted_pct": 47.5,
-      "accepted_mean_cer": 0.1236,
-      "flagged_mean_cer": 0.2034
+      "accepted_pct": 27.5,
+      "accepted_mean_cer": 0.1416,
+      "flagged_mean_cer": 0.4414
     },
     {
       "threshold": 0.9,
-      "accepted_pct": 22.5,
-      "accepted_mean_cer": 0.0949,
-      "flagged_mean_cer": 0.186
+      "accepted_pct": 5.0,
+      "accepted_mean_cer": 0.0709,
+      "flagged_mean_cer": 0.3741
     }
   ]
 }
