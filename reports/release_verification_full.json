@@ -1,0 +1,149 @@
+{
+  "generated_at_utc": "2026-12-11T10:15:27.227145+00:00",
+  "full": true,
+  "overall_status": "passed",
+  "checks": [
+    {
+      "name": "python_tests",
+      "command": [
+        "E:\\chat\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pytest",
+        "-q"
+      ],
+      "cwd": "E:\\chat",
+      "status": "passed",
+      "returncode": 0,
+      "elapsed_sec": 23.14,
+      "output_tail": "..................                                                       [100%]\n============================== warnings summary ===============================\ntests/test_local_ocr_and_training.py::test_gradet_grapheme_tokenizer_and_smoke_training\n  E:\\chat\\.venv\\Lib\\site-packages\\transformers\\modeling_attn_mask_utils.py:71: FutureWarning: The attention mask API under `transformers.modeling_attn_mask_utils` (`AttentionMaskConverter`) is deprecated and will be removed in Transformers v5.10. Please use the new API in `transformers.masking_utils`.\n    warnings.warn(DEPRECATION_MESSAGE, FutureWarning)\n\ntests/test_local_ocr_and_training.py::test_gradet_grapheme_tokenizer_and_smoke_training\n  E:\\chat\\.venv\\Lib\\site-packages\\transformers\\modeling_attn_mask_utils.py:281: FutureWarning: The attention mask API under `transformers.modeling_attn_mask_utils` (`AttentionMaskConverter`) is deprecated and will be removed in Transformers v5.10. Please use the new API in `transformers.masking_utils`.\n    warnings.warn(DEPRECATION_MESSAGE, FutureWarning)\n\ntests/test_local_ocr_and_training.py::test_gradet_grapheme_tokenizer_and_smoke_training\n  E:\\chat\\.venv\\Lib\\site-packages\\transformers\\modeling_attn_mask_utils.py:172: FutureWarning: The attention mask API under `transformers.modeling_attn_mask_utils` (`AttentionMaskConverter`) is deprecated and will be removed in Transformers v5.10. Please use the new API in `transformers.masking_utils`.\n    warnings.warn(DEPRECATION_MESSAGE, FutureWarning)\n\ntests/test_local_ocr_and_training.py::test_gradet_grapheme_tokenizer_and_smoke_training\n  E:\\chat\\.venv\\Lib\\site-packages\\transformers\\modeling_attn_mask_utils.py:202: FutureWarning: The attention mask API under `transformers.modeling_attn_mask_utils` (`AttentionMaskConverter`) is deprecated and will be removed in Transformers v5.10. Please use the new API in `transformers.masking_utils`.\n    warnings.warn(DEPRECATION_MESSAGE, FutureWarning)\n\ntests/test_local_ocr_and_training.py::test_orus_smoke_training_checkpoint_and_onnx_restoration\n  E:\\chat\\training\\orus_trainer.py:91: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html\n    torch.onnx.export(\n\ntests/test_local_ocr_and_training.py::test_orus_smoke_training_checkpoint_and_onnx_restoration\n  E:\\chat\\.venv\\Lib\\site-packages\\torch\\onnx\\_internal\\torchscript_exporter\\utils.py:218: DeprecationWarning: The feature will be removed. Please remove usage of this function\n    setup_onnx_logging(verbose) as log_ctx,\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n18 passed, 6 warnings in 20.28s\n"
+    },
+    {
+      "name": "editable_install",
+      "command": [
+        "E:\\chat\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pip",
+        "install",
+        "-e",
+        ".",
+        "--no-deps"
+      ],
+      "cwd": "E:\\chat",
+      "status": "passed",
+      "returncode": 0,
+      "elapsed_sec": 11.98,
+      "output_tail": "Obtaining file:///E:/chat\n  Installing build dependencies: started\n  Installing build dependencies: finished with status 'done'\n  Checking if build backend supports build_editable: started\n  Checking if build backend supports build_editable: finished with status 'done'\n  Getting requirements to build editable: started\n  Getting requirements to build editable: finished with status 'done'\n  Preparing editable metadata (pyproject.toml): started\n  Preparing editable metadata (pyproject.toml): finished with status 'done'\nBuilding wheels for collected packages: adaptive-bangla-htr\n  Building editable for adaptive-bangla-htr (pyproject.toml): started\n  Building editable for adaptive-bangla-htr (pyproject.toml): finished with status 'done'\n  C:\\Users\\HP\\AppData\\Local\\Temp\\pip-build-env-zf94_txo\\overlay\\Lib\\site-packages\\setuptools\\command\\editable_wheel.py:354: BuildBackendWarning: Editable installation.\n  !!\n  \n          ********************************************************************************\n          Please be careful with folders in your working directory with the same\n          name as your package as they may take precedence during imports.\n          ********************************************************************************\n  \n  !!\n    with strategy, WheelFile(wheel_path, \"w\") as wheel_obj:\n  Created wheel for adaptive-bangla-htr: filename=adaptive_bangla_htr-1.0.0-0.editable-py3-none-any.whl size=7821 sha256=102798aec7dc0b34b140830b461f5133b0066e0895a7db97ec500a899ded85c6\n  Stored in directory: C:\\Users\\HP\\AppData\\Local\\Temp\\pip-ephem-wheel-cache-x5xrbq83\\wheels\\35\\24\\70\\3af3e4e0bac820f80106caa7cbdccc325cef5d4ad6d74c53fb\nSuccessfully built adaptive-bangla-htr\nInstalling collected packages: adaptive-bangla-htr\n  Attempting uninstall: adaptive-bangla-htr\n    Found existing installation: adaptive-bangla-htr 1.0.0\n    Uninstalling adaptive-bangla-htr-1.0.0:\n      Successfully uninstalled adaptive-bangla-htr-1.0.0\nSuccessfully installed adaptive-bangla-htr-1.0.0\n"
+    },
+    {
+      "name": "wheel_build",
+      "command": [
+        "E:\\chat\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pip",
+        "wheel",
+        ".",
+        "--no-deps",
+        "--wheel-dir",
+        ".tmp/wheels"
+      ],
+      "cwd": "E:\\chat",
+      "status": "passed",
+      "returncode": 0,
+      "elapsed_sec": 8.83,
+      "output_tail": "Processing .\\.\n  Installing build dependencies: started\n  Installing build dependencies: finished with status 'done'\n  Getting requirements to build wheel: started\n  Getting requirements to build wheel: finished with status 'done'\n  Preparing metadata (pyproject.toml): started\n  Preparing metadata (pyproject.toml): finished with status 'done'\nBuilding wheels for collected packages: adaptive-bangla-htr\n  Building wheel for adaptive-bangla-htr (pyproject.toml): started\n  Building wheel for adaptive-bangla-htr (pyproject.toml): finished with status 'done'\n  Created wheel for adaptive-bangla-htr: filename=adaptive_bangla_htr-1.0.0-py3-none-any.whl size=59135 sha256=4960117cac5b52cf85fe07a3106fa5669c052cc4bac6bae48cc3c36edf1f32a2\n  Stored in directory: C:\\Users\\HP\\AppData\\Local\\Temp\\pip-ephem-wheel-cache-sun_u3qv\\wheels\\35\\24\\70\\3af3e4e0bac820f80106caa7cbdccc325cef5d4ad6d74c53fb\nSuccessfully built adaptive-bangla-htr\n"
+    },
+    {
+      "name": "frontend_build",
+      "command": [
+        "D:\\npm.CMD",
+        "run",
+        "build"
+      ],
+      "cwd": "E:\\chat\\frontend",
+      "status": "passed",
+      "returncode": 0,
+      "elapsed_sec": 4.8,
+      "output_tail": "\n> bangla-htr-dashboard@1.0.0 build\n> tsc -b && vite build\n\nvite v6.4.6 building for production...\ntransforming...\n✓ 37 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.44 kB │ gzip:  0.30 kB\ndist/assets/index-B5sIjU6e.css    4.65 kB │ gzip:  1.57 kB\ndist/assets/index-DbAHjsl_.js   256.38 kB │ gzip: 77.81 kB\n✓ built in 1.37s\n"
+    },
+    {
+      "name": "offline_benchmark",
+      "command": [
+        "E:\\chat\\.venv\\Scripts\\python.exe",
+        "scripts/run_benchmarks.py",
+        "--max-per-set",
+        "10"
+      ],
+      "cwd": "E:\\chat",
+      "status": "passed",
+      "returncode": 0,
+      "elapsed_sec": 17.02,
+      "output_tail": "dwritten_lines\",\n      \"mode\": \"line\",\n      \"samples\": 10,\n      \"failures\": 0,\n      \"status\": \"measured\",\n      \"cer\": 0.4243,\n      \"wer\": 0.6024,\n      \"grapheme_er\": 0.4485,\n      \"conjunct_er\": 1.0,\n      \"exact_match_rate\": 0.0,\n      \"mean_latency_ms\": 23.11,\n      \"peak_rss_mb\": 147.7,\n      \"cpu_util_pct\": 449.9,\n      \"api_calls_per_doc\": 0.0,\n      \"unreadable_rate\": 0.0\n    },\n    {\n      \"engine\": \"Orus-OCR-0.1-alpha (shipped)\",\n      \"dataset\": \"low_quality_photo_lines\",\n      \"mode\": \"line\",\n      \"samples\": 10,\n      \"failures\": 0,\n      \"status\": \"measured\",\n      \"cer\": 0.3596,\n      \"wer\": 0.6274,\n      \"grapheme_er\": 0.3826,\n      \"conjunct_er\": 1.0,\n      \"exact_match_rate\": 0.0,\n      \"mean_latency_ms\": 24.03,\n      \"peak_rss_mb\": 148.6,\n      \"cpu_util_pct\": 422.2,\n      \"api_calls_per_doc\": 0.0,\n      \"unreadable_rate\": 0.1\n    },\n    {\n      \"engine\": \"Orus-OCR-0.1-alpha (shipped)\",\n      \"dataset\": \"ashrafulsohan_test_pages\",\n      \"mode\": \"page\",\n      \"samples\": 10,\n      \"failures\": 0,\n      \"status\": \"measured\",\n      \"cer\": 0.2205,\n      \"wer\": 0.6603,\n      \"grapheme_er\": 0.2849,\n      \"conjunct_er\": 0.4697,\n      \"exact_match_rate\": 0.0,\n      \"mean_latency_ms\": 300.05,\n      \"peak_rss_mb\": 331.9,\n      \"cpu_util_pct\": 355.8,\n      \"api_calls_per_doc\": 0.0,\n      \"unreadable_rate\": 0.0\n    },\n    {\n      \"engine\": \"Orus-OCR-0.1-alpha (shipped)\",\n      \"dataset\": \"glyphscribe_unseen_fonts\",\n      \"mode\": \"line\",\n      \"samples\": 10,\n      \"failures\": 0,\n      \"status\": \"measured\",\n      \"cer\": 0.7579,\n      \"wer\": 1.0167,\n      \"grapheme_er\": 0.8127,\n      \"conjunct_er\": 1.0667,\n      \"exact_match_rate\": 0.0,\n      \"mean_latency_ms\": 12.78,\n      \"peak_rss_mb\": 331.3,\n      \"cpu_util_pct\": 495.1,\n      \"api_calls_per_doc\": 0.0,\n      \"unreadable_rate\": 0.0\n    },\n    {\n      \"engine\": \"Orus-OCR-0.1-alpha (shipped)\",\n      \"dataset\": \"tagore_mixed_page\",\n      \"mode\": \"page\",\n      \"samples\": 1,\n      \"failures\": 0,\n      \"status\": \"measured\",\n      \"cer\": 0.202,\n      \"wer\": 0.4651,\n      \"grapheme_er\": 0.1875,\n      \"conjunct_er\": 0.8889,\n      \"exact_match_rate\": 0.0,\n      \"mean_latency_ms\": 383.49,\n      \"peak_rss_mb\": 309.9,\n      \"cpu_util_pct\": 307.7,\n      \"api_calls_per_doc\": 0.0,\n      \"unreadable_rate\": 0.0\n    },\n    {\n      \"engine\": \"Orus-OCR-0.1-alpha (fast)\",\n      \"dataset\": \"rupom_handwritten_lines\",\n      \"mode\": \"line\",\n      \"samples\": 10,\n      \"failures\": 0,\n      \"status\": \"measured\",\n      \"cer\": 0.4556,\n      \"wer\": 0.6786,\n      \"grapheme_er\": 0.5,\n      \"conjunct_er\": 1.0,\n      \"exact_match_rate\": 0.0,\n      \"mean_latency_ms\": 19.17,\n      \"peak_rss_mb\": 314.0,\n      \"cpu_util_pct\": 500.9,\n      \"api_calls_per_doc\": 0.0,\n      \"unreadable_rate\": 0.0\n    },\n    {\n      \"engine\": \"Orus-OCR-0.1-alpha (fast)\",\n      \"dataset\": \"low_quality_photo_lines\",\n      \"mode\": \"line\",\n      \"samples\": 10,\n      \"failures\": 0,\n      \"status\": \"measured\",\n      \"cer\": 0.3896,\n      \"wer\": 0.6226,\n      \"grapheme_er\": 0.4236,\n      \"conjunct_er\": 0.9286,\n      \"exact_match_rate\": 0.0,\n      \"mean_latency_ms\": 19.45,\n      \"peak_rss_mb\": 314.0,\n      \"cpu_util_pct\": 439.3,\n      \"api_calls_per_doc\": 0.0,\n      \"unreadable_rate\": 0.1\n    },\n    {\n      \"engine\": \"Orus-OCR-0.1-alpha (fast)\",\n      \"dataset\": \"ashrafulsohan_test_pages\",\n      \"mode\": \"page\",\n      \"samples\": 10,\n      \"failures\": 0,\n      \"status\": \"measured\",\n      \"cer\": 0.1945,\n      \"wer\": 0.5721,\n      \"grapheme_er\": 0.2456,\n      \"conjunct_er\": 0.4848,\n      \"exact_match_rate\": 0.0,\n      \"mean_latency_ms\": 239.16,\n      \"peak_rss_mb\": 391.6,\n      \"cpu_util_pct\": 357.2,\n      \"api_calls_per_doc\": 0.0,\n      \"unreadable_rate\": 0.0\n    },\n    {\n      \"engine\": \"Orus-OCR-0.1-alpha (fast)\",\n      \"dataset\": \"glyphscribe_unseen_fonts\",\n      \"mode\": \"line\",\n      \"samples\": 10,\n      \"failures\": 0,\n      \"status\": \"measured\",\n      \"cer\": 0.8175,\n      \"wer\": 1.0,\n      \"grapheme_er\": 0.8465,\n      \"conjunct_er\": 1.0333,\n      \"exact_match_rate\": 0.0,\n      \"mean_latency_ms\": 7.35,\n      \"peak_rss_mb\": 386.4,\n      \"cpu_util_pct\": 471.0,\n      \"api_calls_per_doc\": 0.0,\n      \"unreadable_rate\": 0.0\n    },\n    {\n      \"engine\": \"Orus-OCR-0.1-alpha (fast)\",\n      \"dataset\": \"tagore_mixed_page\",\n      \"mode\": \"page\",\n      \"samples\": 1,\n      \"failures\": 0,\n      \"status\": \"measured\",\n      \"cer\": 0.196,\n      \"wer\": 0.4651,\n      \"grapheme_er\": 0.1827,\n      \"conjunct_er\": 0.8889,\n      \"exact_match_rate\": 0.0,\n      \"mean_latency_ms\": 228.83,\n      \"peak_rss_mb\": 366.0,\n      \"cpu_util_pct\": 341.1,\n      \"api_calls_per_doc\": 0.0,\n      \"unreadable_rate\": 0.0\n    },\n    {\n      \"engine\": \"GraDeT-HTR\",\n      \"dataset\": \"ALL\",\n      \"mode\": \"word/line\",\n      \"samples\": 0,\n      \"failures\": 0,\n      \"status\": \"blocked_requires_author_weights\",\n      \"cer\": \"\",\n      \"wer\": \"\",\n      \"grapheme_er\": \"\",\n      \"conjunct_er\": \"\",\n      \"exact_match_rate\": \"\",\n      \"mean_latency_ms\": \"\",\n      \"peak_rss_mb\": \"\",\n      \"cpu_util_pct\": \"\",\n      \"api_calls_per_doc\": 0,\n      \"unreadable_rate\": \"\"\n    },\n    {\n      \"engine\": \"NVIDIA Nemotron 3.5 Parse\",\n      \"dataset\": \"rupom_budget_sample\",\n      \"mode\": \"line\",\n      \"samples\": 0,\n      \"failures\": 0,\n      \"status\": \"skipped_no_api_key\",\n      \"cer\": \"\",\n      \"wer\": \"\",\n      \"grapheme_er\": \"\",\n      \"conjunct_er\": \"\",\n      \"exact_match_rate\": \"\",\n      \"mean_latency_ms\": \"\",\n      \"peak_rss_mb\": \"\",\n      \"cpu_util_pct\": \"\",\n      \"api_calls_per_doc\": 0,\n      \"unreadable_rate\": \"\"\n    },\n    {\n      \"engine\": \"Google Gemini Vision\",\n      \"dataset\": \"rupom_budget_sample\",\n      \"mode\": \"line\",\n      \"samples\": 0,\n      \"failures\": 0,\n      \"status\": \"skipped_no_api_key\",\n      \"cer\": \"\",\n      \"wer\": \"\",\n      \"grapheme_er\": \"\",\n      \"conjunct_er\": \"\",\n      \"exact_match_rate\": \"\",\n      \"mean_latency_ms\": \"\",\n      \"peak_rss_mb\": \"\",\n      \"cpu_util_pct\": \"\",\n      \"api_calls_per_doc\": 0,\n      \"unreadable_rate\": \"\"\n    }\n  ]\n}\n"
+    },
+    {
+      "name": "confidence_calibration",
+      "command": [
+        "E:\\chat\\.venv\\Scripts\\python.exe",
+        "scripts/calibrate_confidence.py",
+        "--max-samples",
+        "40"
+      ],
+      "cwd": "E:\\chat",
+      "status": "passed",
+      "returncode": 0,
+      "elapsed_sec": 19.15,
+      "output_tail": "{\n  \"validation_samples\": 40,\n  \"recommended_conf_low\": 0.75,\n  \"recommended_conf_high\": 0.9,\n  \"sweep\": [\n    {\n      \"threshold\": 0.55,\n      \"accepted_pct\": 100.0,\n      \"accepted_mean_cer\": 0.1655,\n      \"flagged_mean_cer\": null\n    },\n    {\n      \"threshold\": 0.65,\n      \"accepted_pct\": 100.0,\n      \"accepted_mean_cer\": 0.1655,\n      \"flagged_mean_cer\": null\n    },\n    {\n      \"threshold\": 0.75,\n      \"accepted_pct\": 87.5,\n      \"accepted_mean_cer\": 0.1598,\n      \"flagged_mean_cer\": 0.2057\n    },\n    {\n      \"threshold\": 0.8,\n      \"accepted_pct\": 72.5,\n      \"accepted_mean_cer\": 0.152,\n      \"flagged_mean_cer\": 0.201\n    },\n    {\n      \"threshold\": 0.85,\n      \"accepted_pct\": 47.5,\n      \"accepted_mean_cer\": 0.1236,\n      \"flagged_mean_cer\": 0.2034\n    },\n    {\n      \"threshold\": 0.9,\n      \"accepted_pct\": 22.5,\n      \"accepted_mean_cer\": 0.0949,\n      \"flagged_mean_cer\": 0.186\n    }\n  ]\n}\n"
+    },
+    {
+      "name": "preprocessing_benchmark",
+      "command": [
+        "E:\\chat\\.venv\\Scripts\\python.exe",
+        "scripts/benchmark_preprocessing.py",
+        "--max-samples",
+        "40"
+      ],
+      "cwd": "E:\\chat",
+      "status": "passed",
+      "returncode": 0,
+      "elapsed_sec": 10.26,
+      "output_tail": "[\n  {\n    \"preset\": \"raw\",\n    \"samples\": 40,\n    \"mean_cer\": 0.4544,\n    \"mean_wer\": 0.7087,\n    \"mean_grapheme_er\": 0.481,\n    \"conjunct_er\": 0.8382,\n    \"mean_conf\": 0.6276,\n    \"mean_latency_ms\": 22.53\n  },\n  {\n    \"preset\": \"safe_hybrid\",\n    \"samples\": 40,\n    \"mean_cer\": 0.5312,\n    \"mean_wer\": 0.77,\n    \"mean_grapheme_er\": 0.5543,\n    \"conjunct_er\": 0.9118,\n    \"mean_conf\": 0.5742,\n    \"mean_latency_ms\": 20.36\n  },\n  {\n    \"preset\": \"scan_enhance\",\n    \"samples\": 40,\n    \"mean_cer\": 0.5322,\n    \"mean_wer\": 0.77,\n    \"mean_grapheme_er\": 0.5543,\n    \"conjunct_er\": 0.9118,\n    \"mean_conf\": 0.5761,\n    \"mean_latency_ms\": 19.12\n  },\n  {\n    \"preset\": \"photo_cleanup\",\n    \"samples\": 40,\n    \"mean_cer\": 0.5113,\n    \"mean_wer\": 0.7575,\n    \"mean_grapheme_er\": 0.5435,\n    \"conjunct_er\": 0.8971,\n    \"mean_conf\": 0.592,\n    \"mean_latency_ms\": 22.68\n  },\n  {\n    \"preset\": \"aggressive_binary\",\n    \"samples\": 40,\n    \"mean_cer\": 0.4637,\n    \"mean_wer\": 0.7546,\n    \"mean_grapheme_er\": 0.5005,\n    \"conjunct_er\": 0.8824,\n    \"mean_conf\": 0.5946,\n    \"mean_latency_ms\": 24.86\n  }\n]\n"
+    },
+    {
+      "name": "orus_smoke_training",
+      "command": [
+        "E:\\chat\\.venv\\Scripts\\python.exe",
+        "training/train_orus_smoke.py",
+        "--steps",
+        "2",
+        "--eval-every",
+        "2",
+        "--batch-size",
+        "2",
+        "--summary-out",
+        "reports/orus_smoke_summary.json"
+      ],
+      "cwd": "E:\\chat",
+      "status": "passed",
+      "returncode": 0,
+      "elapsed_sec": 9.36,
+      "output_tail": "{\n  \"config\": {\n    \"run_name\": \"orus_smoke\",\n    \"resume_ckpt\": \"E:\\\\chat\\\\models\\\\orus\\\\orus_rec.pt\",\n    \"output_dir\": \"E:\\\\chat\\\\runs\\\\orus_smoke\",\n    \"steps\": 2,\n    \"batch_size\": 2,\n    \"grad_accum_steps\": 1,\n    \"lr\": 2e-05,\n    \"weight_decay\": 0.01,\n    \"eval_every\": 2,\n    \"patience\": 5,\n    \"height\": 48,\n    \"use_warp_aug\": true,\n    \"seed\": 42,\n    \"export_onnx\": true\n  },\n  \"device\": \"cpu\",\n  \"resumed_from\": \"E:\\\\chat\\\\models\\\\orus\\\\orus_rec.pt\",\n  \"train_samples\": 8,\n  \"val_samples\": 2,\n  \"best_val_cer\": 1.0,\n  \"best_ckpt\": \"E:\\\\chat\\\\runs\\\\orus_smoke\\\\orus_smoke_best.pt\",\n  \"last_ckpt\": \"E:\\\\chat\\\\runs\\\\orus_smoke\\\\orus_smoke_last.pt\",\n  \"onnx_export\": {\n    \"onnx_path\": \"E:\\\\chat\\\\runs\\\\orus_smoke\\\\orus_smoke.onnx\",\n    \"size_mb\": 4.27,\n    \"argmax_agreement\": 1.0\n  },\n  \"history\": [\n    {\n      \"step\": 1,\n      \"train_loss\": 6.56349,\n      \"lr\": 4.000000000000001e-08,\n      \"elapsed_sec\": 0.14\n    },\n    {\n      \"step\": 2,\n      \"train_loss\": 9.20068,\n      \"lr\": 1.38391806550036e-05,\n      \"elapsed_sec\": 0.24,\n      \"val_loss\": 4.50352,\n      \"val_cer\": 1.0\n    }\n  ]\n}\n"
+    },
+    {
+      "name": "gradet_smoke_training",
+      "command": [
+        "E:\\chat\\.venv\\Scripts\\python.exe",
+        "training/train_gradet_smoke.py",
+        "--steps",
+        "2",
+        "--batch-size",
+        "2",
+        "--summary-out",
+        "reports/gradet_smoke_summary.json"
+      ],
+      "cwd": "E:\\chat",
+      "status": "passed",
+      "returncode": 0,
+      "elapsed_sec": 13.21,
+      "output_tail": "E:\\chat\\.venv\\Lib\\site-packages\\transformers\\modeling_attn_mask_utils.py:71: FutureWarning: The attention mask API under `transformers.modeling_attn_mask_utils` (`AttentionMaskConverter`) is deprecated and will be removed in Transformers v5.10. Please use the new API in `transformers.masking_utils`.\n  warnings.warn(DEPRECATION_MESSAGE, FutureWarning)\nE:\\chat\\.venv\\Lib\\site-packages\\transformers\\modeling_attn_mask_utils.py:281: FutureWarning: The attention mask API under `transformers.modeling_attn_mask_utils` (`AttentionMaskConverter`) is deprecated and will be removed in Transformers v5.10. Please use the new API in `transformers.masking_utils`.\n  warnings.warn(DEPRECATION_MESSAGE, FutureWarning)\nE:\\chat\\.venv\\Lib\\site-packages\\transformers\\modeling_attn_mask_utils.py:172: FutureWarning: The attention mask API under `transformers.modeling_attn_mask_utils` (`AttentionMaskConverter`) is deprecated and will be removed in Transformers v5.10. Please use the new API in `transformers.masking_utils`.\n  warnings.warn(DEPRECATION_MESSAGE, FutureWarning)\nE:\\chat\\.venv\\Lib\\site-packages\\transformers\\modeling_attn_mask_utils.py:202: FutureWarning: The attention mask API under `transformers.modeling_attn_mask_utils` (`AttentionMaskConverter`) is deprecated and will be removed in Transformers v5.10. Please use the new API in `transformers.masking_utils`.\n  warnings.warn(DEPRECATION_MESSAGE, FutureWarning)\n{\n  \"device\": \"cpu\",\n  \"compact_smoke_config\": true,\n  \"steps\": 2,\n  \"losses\": [\n    7.57205,\n    7.49564\n  ],\n  \"checkpoint_path\": \"E:\\\\chat\\\\runs\\\\gradet_smoke\\\\gradet_smoke.pth\",\n  \"elapsed_sec\": 0.16\n}\n"
+    }
+  ]
+}

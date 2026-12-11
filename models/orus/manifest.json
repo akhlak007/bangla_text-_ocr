@@ -1,0 +1,49 @@
+{
+  "requested_v1_repo": "orus-research/Orus-OCR-V1.0",
+  "v1_access_error": "RepositoryNotFoundError: 401 Client Error. (Request ID: Root=1-6b1bb984-5ee024934f7e5469698564ee;e0e36fce-9932-4237-8bb6-4aae8bb0bd81)\n\nRepository Not Found for url: https://huggingface.co/api/models/orus-research/Orus-OCR-V1.0/tree/main?recursive=true&expand=false.\nPlease make sure you specified the correct `repo_id` and `repo_type`.\nIf you are trying to access a private or gated repo, make sure you are authenticated and your token has the required permissions.\nFor more details, see https://huggingface.co/docs/huggingface_hub/authentication\nInvalid username or password.",
+  "active_orus_repo": "mhabrar/Orus-OCR-V0",
+  "active_orus_version": "Orus-OCR-0.1-alpha",
+  "orus_repo_files": [
+    ".gitattributes",
+    "LICENSE",
+    "MD5SUMS",
+    "README.md",
+    "det.onnx",
+    "fonts/HindSiliguri-Regular.ttf",
+    "fonts/OFL.txt",
+    "inference/README.md",
+    "inference/run.py",
+    "orus/ocr.py",
+    "orus/ocr_model.py",
+    "orus/ocr_pic.py",
+    "orus/tiles.py",
+    "orus/train.py",
+    "orus_lm.npz",
+    "orus_pic.onnx",
+    "orus_rec.onnx",
+    "orus_rec.pt",
+    "run.py",
+    "v2_teff.json",
+    "v2_teff.onnx"
+  ],
+  "downloaded_orus": [
+    "orus_rec.onnx",
+    "orus_lm.npz",
+    "orus_pic.onnx",
+    "v2_teff.onnx",
+    "v2_teff.json",
+    "det.onnx",
+    "LICENSE",
+    "README.md",
+    "orus_rec.pt"
+  ],
+  "indra_repo": "datalab-to/indra-ocr",
+  "downloaded_indra": [
+    "det.onnx",
+    "meta.json",
+    "rec_hw.onnx",
+    "lm.npz",
+    "indra_LICENSE"
+  ],
+  "target_dir": "E:\\chat\\models\\orus"
+}

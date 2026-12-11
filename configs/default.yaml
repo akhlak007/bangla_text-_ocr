@@ -1,0 +1,70 @@
+# Default configuration for Adaptive Hybrid Bangla HTR System
+app:
+  name: "Adaptive Hybrid Bangla HTR"
+  version: "1.0.0"
+  offline_mode: true
+  allow_cloud_default: false
+  privacy_strict_mode: true
+  max_upload_mb: 20
+
+paths:
+  models_dir: "models"
+  orus_weights_dir: "models/orus"
+  gradet_weights_dir: "models/gradet"
+  finetuned_dir: "models/finetuned"
+  datasets_dir: "datasets"
+  reports_dir: "reports"
+  db_path: "backend/storage/bangla_htr.db"
+
+preprocessing:
+  preset: "auto"
+  enable_exif_fix: true
+  enable_perspective_correction: false
+  enable_deskew: true
+  enable_shadow_removal: false
+  enable_clahe: false
+  enable_denoise: false
+  enable_adaptive_threshold: false
+  max_dimension: 2400
+
+engines:
+  primary: "orus"
+  orus:
+    cpu_threads: 4
+    enable_tta: true
+    tta_threshold: 0.80
+    enable_lexicon: true
+    enable_handwritten_flag: true
+    min_line_conf: 0.35
+  gradet:
+    enabled: true
+    vocab_file: "third_party/GraDeT-HTR/tokenization/bn_grapheme_1296_from_bengali.ai.buet.txt"
+    weights_path: "models/gradet/gradet_htr.pth"
+
+hybrid:
+  conf_high: 0.90
+  conf_low: 0.75
+  poor_quality_threshold: 0.35
+  disagreement_cer_threshold: 0.25
+  unreadable_conf_threshold: 0.45
+  cloud_priority:
+    - "gemini"
+    - "nvidia"
+
+cloud:
+  nvidia:
+    endpoint: "https://ai.api.nvidia.com/v1/retrieval/nvidia/nemotron-3.5-parse/parse"
+    max_rpm: 10
+    max_rpd: 100
+    timeout_sec: 45
+    max_retries: 2
+  gemini:
+    preferred_models:
+      - "gemini-3.5-flash-lite"
+      - "gemini-3.8-flash"
+      - "gemini-4-hydrogen"
+      - "gemini-3.6-flash"
+    max_rpm: 10
+    max_rpd: 150
+    timeout_sec: 45
+    max_retries: 2

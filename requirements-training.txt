@@ -1,0 +1,18 @@
+# Training, Fine-Tuning, Augmentation & Synthetic Data Dependencies
+# Install PyTorch CPU first if no NVIDIA GPU is available:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+-r requirements.txt
+torch==2.15.0+cpu
+torchvision==0.29.2+cpu
+transformers==5.27.0
+datasets==5.2.0
+accelerate==1.16.0
+safetensors==0.8.0
+scikit-learn==1.10.0
+tensorboard==2.22.0
+albumentations==2.0.8
+onnx==1.23.2
+pyarrow==26.0.1
+fonttools==4.69.1
+python-bidi==0.6.12
+arabic-reshaper==3.1.0

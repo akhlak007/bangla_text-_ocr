@@ -1,0 +1,27 @@
+# Core Runtime, Local OCR Inference, Preprocessing, Cloud Adapters, API & Verification
+# Resolved and tested on Windows 11 (Python 3.12.10, CPU-only)
+indra-ocr==1.2.0
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+numpy==2.5.4
+huggingface_hub==2.7.0
+scikit-image==0.26.0
+ImageHash==4.3.2
+regex==2026.12.10
+RapidFuzz==3.14.7
+jiwer==4.0.0
+httpx==0.29.0
+google-genai==3.9.0
+python-dotenv==1.2.4
+tenacity==9.1.4
+fastapi==0.167.0
+uvicorn==0.56.0
+python-multipart==0.0.34
+pydantic==2.14.4
+SQLAlchemy==2.1.10
+PyYAML==6.0.4
+psutil==7.2.2
+pandas==3.1.2
+matplotlib==3.11.2
+pytest==9.2.0

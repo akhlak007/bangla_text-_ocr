@@ -1,0 +1,6 @@
+preset,samples,mean_cer,mean_wer,mean_grapheme_er,conjunct_er,mean_conf,mean_latency_ms
+raw,40,0.4544,0.7087,0.481,0.8382,0.6276,22.53
+safe_hybrid,40,0.5312,0.77,0.5543,0.9118,0.5742,20.36
+scan_enhance,40,0.5322,0.77,0.5543,0.9118,0.5761,19.12
+photo_cleanup,40,0.5113,0.7575,0.5435,0.8971,0.592,22.68
+aggressive_binary,40,0.4637,0.7546,0.5005,0.8824,0.5946,24.86

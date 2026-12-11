@@ -1,0 +1,60 @@
+# Python & environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local caches & temp (kept off C: drive)
+.cache/
+.tmp/
+*.tmp
+*.log
+
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# Model binaries, checkpoints & large datasets
+models/**/*.onnx
+models/**/*.pt
+models/**/*.pth
+models/**/*.npz
+models/**/*.txt.gz
+models/**/*.safetensors
+datasets/raw/
+datasets/processed/
+datasets/verified/images/
+datasets/verified/
+runs/
+*.blob.npy
+*.meta.npy
+*.lab.npy
+*.pkl
+
+# Databases & runtime storage
+*.db
+*.sqlite
+*.sqlite3
+backend/storage/
+uploads/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# Upstream clones (managed separately)
+third_party/
+
+# OS
+.DS_Store
+Thumbs.db

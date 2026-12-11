@@ -1,0 +1,69 @@
+{
+  "generated_at_utc": "2026-12-11T10:08:12.248252+00:00",
+  "full": false,
+  "overall_status": "passed",
+  "checks": [
+    {
+      "name": "python_tests",
+      "command": [
+        "E:\\chat\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pytest",
+        "-q"
+      ],
+      "cwd": "E:\\chat",
+      "status": "passed",
+      "returncode": 0,
+      "elapsed_sec": 28.32,
+      "output_tail": ".................                                                        [100%]\n============================== warnings summary ===============================\ntests/test_local_ocr_and_training.py::test_gradet_grapheme_tokenizer_and_smoke_training\n  E:\\chat\\.venv\\Lib\\site-packages\\transformers\\modeling_attn_mask_utils.py:71: FutureWarning: The attention mask API under `transformers.modeling_attn_mask_utils` (`AttentionMaskConverter`) is deprecated and will be removed in Transformers v5.10. Please use the new API in `transformers.masking_utils`.\n    warnings.warn(DEPRECATION_MESSAGE, FutureWarning)\n\ntests/test_local_ocr_and_training.py::test_gradet_grapheme_tokenizer_and_smoke_training\n  E:\\chat\\.venv\\Lib\\site-packages\\transformers\\modeling_attn_mask_utils.py:281: FutureWarning: The attention mask API under `transformers.modeling_attn_mask_utils` (`AttentionMaskConverter`) is deprecated and will be removed in Transformers v5.10. Please use the new API in `transformers.masking_utils`.\n    warnings.warn(DEPRECATION_MESSAGE, FutureWarning)\n\ntests/test_local_ocr_and_training.py::test_gradet_grapheme_tokenizer_and_smoke_training\n  E:\\chat\\.venv\\Lib\\site-packages\\transformers\\modeling_attn_mask_utils.py:172: FutureWarning: The attention mask API under `transformers.modeling_attn_mask_utils` (`AttentionMaskConverter`) is deprecated and will be removed in Transformers v5.10. Please use the new API in `transformers.masking_utils`.\n    warnings.warn(DEPRECATION_MESSAGE, FutureWarning)\n\ntests/test_local_ocr_and_training.py::test_gradet_grapheme_tokenizer_and_smoke_training\n  E:\\chat\\.venv\\Lib\\site-packages\\transformers\\modeling_attn_mask_utils.py:202: FutureWarning: The attention mask API under `transformers.modeling_attn_mask_utils` (`AttentionMaskConverter`) is deprecated and will be removed in Transformers v5.10. Please use the new API in `transformers.masking_utils`.\n    warnings.warn(DEPRECATION_MESSAGE, FutureWarning)\n\ntests/test_local_ocr_and_training.py::test_orus_smoke_training_checkpoint_and_onnx_restoration\n  E:\\chat\\training\\orus_trainer.py:91: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html\n    torch.onnx.export(\n\ntests/test_local_ocr_and_training.py::test_orus_smoke_training_checkpoint_and_onnx_restoration\n  E:\\chat\\.venv\\Lib\\site-packages\\torch\\onnx\\_internal\\torchscript_exporter\\utils.py:218: DeprecationWarning: The feature will be removed. Please remove usage of this function\n    setup_onnx_logging(verbose) as log_ctx,\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n17 passed, 6 warnings in 24.80s\n"
+    },
+    {
+      "name": "editable_install",
+      "command": [
+        "E:\\chat\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pip",
+        "install",
+        "-e",
+        ".",
+        "--no-deps"
+      ],
+      "cwd": "E:\\chat",
+      "status": "passed",
+      "returncode": 0,
+      "elapsed_sec": 14.91,
+      "output_tail": "Obtaining file:///E:/chat\n  Installing build dependencies: started\n  Installing build dependencies: finished with status 'done'\n  Checking if build backend supports build_editable: started\n  Checking if build backend supports build_editable: finished with status 'done'\n  Getting requirements to build editable: started\n  Getting requirements to build editable: finished with status 'done'\n  Preparing editable metadata (pyproject.toml): started\n  Preparing editable metadata (pyproject.toml): finished with status 'done'\nBuilding wheels for collected packages: adaptive-bangla-htr\n  Building editable for adaptive-bangla-htr (pyproject.toml): started\n  Building editable for adaptive-bangla-htr (pyproject.toml): finished with status 'done'\n  C:\\Users\\HP\\AppData\\Local\\Temp\\pip-build-env-n8qwol4p\\overlay\\Lib\\site-packages\\setuptools\\command\\editable_wheel.py:354: BuildBackendWarning: Editable installation.\n  !!\n  \n          ********************************************************************************\n          Please be careful with folders in your working directory with the same\n          name as your package as they may take precedence during imports.\n          ********************************************************************************\n  \n  !!\n    with strategy, WheelFile(wheel_path, \"w\") as wheel_obj:\n  Created wheel for adaptive-bangla-htr: filename=adaptive_bangla_htr-1.0.0-0.editable-py3-none-any.whl size=7630 sha256=40d93c6729c9517ae71a3ad362b1d14eeff1f2e414de180ae1bbfd4090fb1664\n  Stored in directory: C:\\Users\\HP\\AppData\\Local\\Temp\\pip-ephem-wheel-cache-elvt49y2\\wheels\\35\\24\\70\\3af3e4e0bac820f80106caa7cbdccc325cef5d4ad6d74c53fb\nSuccessfully built adaptive-bangla-htr\nInstalling collected packages: adaptive-bangla-htr\n  Attempting uninstall: adaptive-bangla-htr\n    Found existing installation: adaptive-bangla-htr 1.0.0\n    Uninstalling adaptive-bangla-htr-1.0.0:\n      Successfully uninstalled adaptive-bangla-htr-1.0.0\nSuccessfully installed adaptive-bangla-htr-1.0.0\n"
+    },
+    {
+      "name": "wheel_build",
+      "command": [
+        "E:\\chat\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pip",
+        "wheel",
+        ".",
+        "--no-deps",
+        "--wheel-dir",
+        ".tmp/wheels"
+      ],
+      "cwd": "E:\\chat",
+      "status": "passed",
+      "returncode": 0,
+      "elapsed_sec": 12.07,
+      "output_tail": "Processing .\\.\n  Installing build dependencies: started\n  Installing build dependencies: finished with status 'done'\n  Getting requirements to build wheel: started\n  Getting requirements to build wheel: finished with status 'done'\n  Preparing metadata (pyproject.toml): started\n  Preparing metadata (pyproject.toml): finished with status 'done'\nBuilding wheels for collected packages: adaptive-bangla-htr\n  Building wheel for adaptive-bangla-htr (pyproject.toml): started\n  Building wheel for adaptive-bangla-htr (pyproject.toml): finished with status 'done'\n  Created wheel for adaptive-bangla-htr: filename=adaptive_bangla_htr-1.0.0-py3-none-any.whl size=58705 sha256=3c575bc7e526f2e3bacdc8ce38feb63dfb9edc35ce97266f9b9d75a8de4cd86a\n  Stored in directory: C:\\Users\\HP\\AppData\\Local\\Temp\\pip-ephem-wheel-cache-33xjybww\\wheels\\35\\24\\70\\3af3e4e0bac820f80106caa7cbdccc325cef5d4ad6d74c53fb\nSuccessfully built adaptive-bangla-htr\n"
+    },
+    {
+      "name": "frontend_build",
+      "command": [
+        "D:\\npm.CMD",
+        "run",
+        "build"
+      ],
+      "cwd": "E:\\chat\\frontend",
+      "status": "passed",
+      "returncode": 0,
+      "elapsed_sec": 6.45,
+      "output_tail": "\n> bangla-htr-dashboard@1.0.0 build\n> tsc -b && vite build\n\nvite v6.4.6 building for production...\ntransforming...\n✓ 37 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.44 kB │ gzip:  0.30 kB\ndist/assets/index-B5sIjU6e.css    4.65 kB │ gzip:  1.57 kB\ndist/assets/index-CkX00smR.js   256.32 kB │ gzip: 77.79 kB\n✓ built in 1.82s\n"
+    }
+  ]
+}

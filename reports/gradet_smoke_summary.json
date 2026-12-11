@@ -1,0 +1,11 @@
+{
+  "device": "cpu",
+  "compact_smoke_config": true,
+  "steps": 2,
+  "losses": [
+    7.57205,
+    7.49564
+  ],
+  "checkpoint_path": "E:\\chat\\runs\\gradet_smoke\\gradet_smoke.pth",
+  "elapsed_sec": 0.16
+}
