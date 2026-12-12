@@ -58,6 +58,20 @@ Runtime defaults are documented in `configs/default.yaml`. Copy `.env.example` t
 
 Do not commit `.env`. Cloud requests can incur provider-side data handling and quota implications; the dashboard and Python API keep cloud use disabled unless explicitly allowed.
 
+### External source setup
+
+Orus V0, Git Xet, Hugging Face datasets, and the NVIDIA configuration can be prepared together with:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup_external_sources.ps1
+```
+
+For the gated `shaoncsecu/BN-HTRd_Splitted` and `meharuhanzz/OCR-Bench1000-Bengali` repositories, first accept their access conditions on Hugging Face, then put a read-only `HF_TOKEN` in `.env` and rerun the command. To test the public NVIDIA sample after setting `NVIDIA_API_KEY`:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\smoke_nvidia.py --live
+```
+
 ## Verification commands
 
 ```powershell

@@ -54,6 +54,7 @@ hybrid:
 cloud:
   nvidia:
     endpoint: "https://ai.api.nvidia.com/v1/retrieval/nvidia/nemotron-3.5-parse/parse"
+    max_output_tokens: 1024
     max_rpm: 10
     max_rpd: 100
     timeout_sec: 45

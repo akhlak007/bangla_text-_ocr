@@ -77,6 +77,10 @@ def test_nvidia_rate_limit_backoff_cache_and_secret_safety(tmp_path):
     def handler(request: httpx.Request) -> httpx.Response:
         calls["count"] += 1
         assert request.headers["Authorization"] == "Bearer nvapi-secret-xyz"
+        body = request.read()
+        assert b'name="options"' in body
+        assert b'application/json' in body
+        assert b'"max_output_tokens":1024' in body
         if calls["count"] == 1:
             return httpx.Response(429, json={"detail": "rate limited"})
         return httpx.Response(200, json={"content": "বাংলা হস্তাক্ষর পরীক্ষা", "model": "nvidia/nemotron-3.5-parse"})
@@ -114,7 +118,9 @@ def test_nvidia_rate_limit_backoff_cache_and_secret_safety(tmp_path):
 
 
 @pytest.mark.mocked
-def test_gemini_discovery_rate_limit_and_cache(tmp_path):
+def test_gemini_discovery_rate_limit_and_cache(tmp_path, monkeypatch):
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    monkeypatch.delenv("GEMINI_FALLBACK_MODELS", raising=False)
     store = CloudUsageStore(tmp_path / "gm.db")
     gen_calls = {"count": 0}
 

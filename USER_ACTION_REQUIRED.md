@@ -31,6 +31,7 @@ All automated workspace setup, dependency resolution, public model/dataset downl
   2. **BN-HTRd Splitted** (`https://huggingface.co/datasets/shaoncsecu/BN-HTRd_Splitted`, CC BY 4.0) — gated dataset; accept terms in browser while signed into Hugging Face.
   3. **OCR-Bench1000-Bengali** (`https://huggingface.co/datasets/meharuhanzz/OCR-Bench1000-Bengali`, MIT) — gated benchmark dataset; accept terms in browser while signed into Hugging Face.
 - **How to apply token:** Set `HF_TOKEN=<your_read_token>` in `.env` and re-run `.venv\Scripts\python.exe scripts\acquire_datasets.py`.
+- **One-command retry:** After accepting both repository conditions, run `powershell -ExecutionPolicy Bypass -File scripts\setup_external_sources.ps1`.
 
 ---
 

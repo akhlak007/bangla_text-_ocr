@@ -1,6 +1,7 @@
 """NVIDIA Nemotron 3.5 Parse API adapter (optional cloud fallback)."""
 from __future__ import annotations
 
+import json
 import os
 import re
 import time
@@ -48,6 +49,7 @@ class NvidiaNemotronEngine(BaseOCREngine):
         max_rpm: int | None = None,
         max_rpd: int | None = None,
         timeout_sec: float | None = None,
+        max_output_tokens: int | None = None,
         max_retries: int = 2,
         usage_store: CloudUsageStore | None = None,
         transport: httpx.BaseTransport | None = None,
@@ -57,6 +59,9 @@ class NvidiaNemotronEngine(BaseOCREngine):
         self.max_rpm = max_rpm or int(os.environ.get("NVIDIA_MAX_RPM", "10"))
         self.max_rpd = max_rpd or int(os.environ.get("NVIDIA_MAX_RPD", "100"))
         self.timeout_sec = timeout_sec or float(os.environ.get("NVIDIA_TIMEOUT_SEC", "45"))
+        self.max_output_tokens = max_output_tokens or int(
+            os.environ.get("NVIDIA_MAX_OUTPUT_TOKENS", "1024")
+        )
         self.max_retries = max_retries
         self.usage_store = usage_store or CloudUsageStore()
         self._transport = transport
@@ -73,6 +78,7 @@ class NvidiaNemotronEngine(BaseOCREngine):
             "rate_limit_message": rate_msg,
             "max_rpm": self.max_rpm,
             "max_rpd": self.max_rpd,
+            "max_output_tokens": self.max_output_tokens,
         }
 
     def recognize(
@@ -117,7 +123,14 @@ class NvidiaNemotronEngine(BaseOCREngine):
                 "Authorization": f"Bearer {self.api_key.strip()}",
                 "Accept": "application/json",
             }
-            files = {"document": ("document.png", png_bytes, "image/png")}
+            options = json.dumps(
+                {"decoding": {"max_output_tokens": self.max_output_tokens}},
+                separators=(",", ":"),
+            )
+            files = {
+                "document": ("document.png", png_bytes, "image/png"),
+                "options": (None, options, "application/json"),
+            }
             client_kwargs: dict[str, Any] = {"timeout": self.timeout_sec}
             if self._transport is not None:
                 client_kwargs["transport"] = self._transport

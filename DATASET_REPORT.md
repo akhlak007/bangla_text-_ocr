@@ -6,11 +6,11 @@ All dataset sources were verified directly from upstream APIs/cards. Non-commerc
 
 | Dataset | License | Commercial Use | Role | Local Samples | Status | Notes |
 |---|---|---|---|---:|---|---|
-| [BN-HTRd (Mendeley 743k6dm543/4)](https://data.mendeley.com/datasets/743k6dm543/4) | CC BY 4.0 | Yes | Training Eligible | 0 | `available_remote` | Sample_Small.zip downloaded (0 imgs); full BN-HTR_Dataset.zip is 2608 MB |
-| [BanglaWriting (Mendeley r43wkvdk4w/1)](https://data.mendeley.com/datasets/r43wkvdk4w/1) | CC BY-NC 3.0 | No (Restricted) | Training Eligible | 0 | `available_remote` | Non-commercial license (CC BY-NC 3.0). Writer/page-disjoint line crops extracted. |
+| [BN-HTRd (Mendeley 743k6dm543/4)](https://data.mendeley.com/datasets/743k6dm543/4) | CC BY 4.0 | Yes | Training Eligible | 0 | `manual_download_required` | Remote API accessible (4322.33 MB), automated download blocked (Client error '403 Forbidden' for url 'https://data.mendeley.com/public-files/dat) |
+| [BanglaWriting (Mendeley r43wkvdk4w/1)](https://data.mendeley.com/datasets/r43wkvdk4w/1) | CC BY-NC 3.0 | No (Restricted) | Training Eligible | 0 | `manual_download_required` | Non-commercial CC BY-NC 3.0 (256.22 MB); automated download blocked (Client error '403 Forbidden' for url 'https://data.mendeley.com/public-files/dat) |
 | [GlyphScribe Synthetic Bengali HW](https://github.com/tahsinchoudhury/GlyphScribe) | MIT (verify individual TTF font licenses) | Yes | Training Eligible | 120 | `ready_local` | Font-disjoint train/val/test split across 37 Bengali handwriting fonts |
 | [GraDeT-HTR sample_train](https://github.com/mahmudulyeamim/GraDeT-HTR) | MIT | Yes | Training Eligible | 10 | `ready_local` | 10 real labeled Bengali word crops for smoke training |
-| [ashrafulsohan/bengali-handwritten-text](https://huggingface.co/datasets/ashrafulsohan/bengali-handwritten-text) | cc-by-nc-4.0 | No (Restricted) | Training Eligible | 300 | `downloaded` | Verified via Hugging Face Hub |
+| [ashrafulsohan/bengali-handwritten-text](https://huggingface.co/datasets/ashrafulsohan/bengali-handwritten-text) | cc-by-nc-4.0 | No (Restricted) | Training Eligible | 477 | `downloaded` | Verified via Hugging Face Hub |
 | [meharuhanzz/OCR-Bench1000-Bengali](https://huggingface.co/datasets/meharuhanzz/OCR-Bench1000-Bengali) | mit | Yes | Benchmark Only (Isolated) | 0 | `gated_requires_auth` | Gated dataset on Hugging Face; requires user login & terms acceptance. |
 | [rupomkhondaker/Bangla_OCR_Hand_writing](https://huggingface.co/datasets/rupomkhondaker/Bangla_OCR_Hand_writing) | Unstated (Benchmark Only) | No (Restricted) | Benchmark Only (Isolated) | 221 | `downloaded` | Verified via Hugging Face Hub |
 | [shaoncsecu/BN-HTRd_Splitted](https://huggingface.co/datasets/shaoncsecu/BN-HTRd_Splitted) | cc-by-4.0 | Yes | Training Eligible | 0 | `gated_requires_auth` | Gated dataset on Hugging Face; requires user login & terms acceptance. |
@@ -26,4 +26,4 @@ All dataset sources were verified directly from upstream APIs/cards. Non-commerc
 ## Gated / Large Remote Datasets
 
 - `shaoncsecu/BN-HTRd_Splitted` (`cc-by-4.0`) and `meharuhanzz/OCR-Bench1000-Bengali` (`mit`) are gated on Hugging Face (`gated=true`) and require user login + terms acceptance.
-- `BN-HTRd` full archive (`BN-HTR_Dataset.zip`, 2.61 GB) is publicly listed on Mendeley (`CC BY 4.0`); `Sample_Small.zip` (76.1 MB) was downloaded locally for verification.
+- `BN-HTRd` (`743k6dm543/4`, CC BY 4.0) and `BanglaWriting` (`r43wkvdk4w/1`, CC BY-NC 3.0) metadata APIs succeeded (`200 OK`), while direct Mendeley CDN file downloads returned `403 Forbidden` for automated clients (manual browser download instructions are documented in `USER_ACTION_REQUIRED.md`).

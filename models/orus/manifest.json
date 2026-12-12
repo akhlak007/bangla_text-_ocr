@@ -1,6 +1,6 @@
 {
   "requested_v1_repo": "orus-research/Orus-OCR-V1.0",
-  "v1_access_error": "RepositoryNotFoundError: 401 Client Error. (Request ID: Root=1-6b1bb984-5ee024934f7e5469698564ee;e0e36fce-9932-4237-8bb6-4aae8bb0bd81)\n\nRepository Not Found for url: https://huggingface.co/api/models/orus-research/Orus-OCR-V1.0/tree/main?recursive=true&expand=false.\nPlease make sure you specified the correct `repo_id` and `repo_type`.\nIf you are trying to access a private or gated repo, make sure you are authenticated and your token has the required permissions.\nFor more details, see https://huggingface.co/docs/huggingface_hub/authentication\nInvalid username or password.",
+  "v1_access_error": "RepositoryNotFoundError: unable to access orus-research/Orus-OCR-V1.0; configure HF_TOKEN if access has been granted",
   "active_orus_repo": "mhabrar/Orus-OCR-V0",
   "active_orus_version": "Orus-OCR-0.1-alpha",
   "orus_repo_files": [

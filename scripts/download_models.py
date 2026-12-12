@@ -7,18 +7,22 @@ import os
 import shutil
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 ORUS_DIR = PROJECT_ROOT / "models" / "orus"
 
 # Keep Hugging Face cache inside workspace E: drive instead of C:
 os.environ.setdefault("HF_HOME", str(PROJECT_ROOT / ".cache" / "huggingface"))
+load_dotenv(PROJECT_ROOT / ".env")
 
 
 def download_orus_and_indra(target_dir: Path = ORUS_DIR, include_ckpt: bool = True) -> dict[str, object]:
     from huggingface_hub import HfApi, hf_hub_download
 
     target_dir.mkdir(parents=True, exist_ok=True)
-    api = HfApi()
+    token = os.environ.get("HF_TOKEN") or None
+    api = HfApi(token=token)
 
     v1_repo = "orus-research/Orus-OCR-V1.0"
     v0_repo = "mhabrar/Orus-OCR-V0"
@@ -28,7 +32,10 @@ def download_orus_and_indra(target_dir: Path = ORUS_DIR, include_ckpt: bool = Tr
     try:
         orus_files = api.list_repo_files(v1_repo)
     except Exception as exc:
-        v1_error = f"{type(exc).__name__}: {exc}"
+        v1_error = (
+            f"{type(exc).__name__}: unable to access {v1_repo}; "
+            "configure HF_TOKEN if access has been granted"
+        )
         active_repo = v0_repo
         orus_files = api.list_repo_files(v0_repo)
 
@@ -51,7 +58,7 @@ def download_orus_and_indra(target_dir: Path = ORUS_DIR, include_ckpt: bool = Tr
     downloaded_orus: list[str] = []
     for fname in wanted:
         if fname in orus_files:
-            cached_path = Path(hf_hub_download(repo_id=active_repo, filename=fname))
+            cached_path = Path(hf_hub_download(repo_id=active_repo, filename=fname, token=token))
             dest = target_dir / Path(fname).name
             shutil.copy2(cached_path, dest)
             downloaded_orus.append(dest.name)
@@ -68,7 +75,7 @@ def download_orus_and_indra(target_dir: Path = ORUS_DIR, include_ckpt: bool = Tr
     downloaded_indra: list[str] = []
     for fname in wanted_indra:
         if fname in indra_files:
-            cached_path = Path(hf_hub_download(repo_id=indra_repo, filename=fname))
+            cached_path = Path(hf_hub_download(repo_id=indra_repo, filename=fname, token=token))
             dest = target_dir / (f"indra_{Path(fname).name}" if fname == "LICENSE" else Path(fname).name)
             shutil.copy2(cached_path, dest)
             downloaded_indra.append(dest.name)

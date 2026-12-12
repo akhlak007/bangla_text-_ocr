@@ -15,6 +15,7 @@ import cv2
 import httpx
 import imagehash
 import numpy as np
+from dotenv import load_dotenv
 from PIL import Image
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +24,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 os.environ.setdefault("HF_HOME", str(PROJECT_ROOT / ".cache" / "huggingface"))
 os.environ.setdefault("HF_DATASETS_CACHE", str(PROJECT_ROOT / ".cache" / "huggingface" / "datasets"))
+load_dotenv(PROJECT_ROOT / ".env")
 
 from backend.database import AppDatabase
 from verification.bengali_text import detect_script, normalize_bengali_text
@@ -198,10 +200,10 @@ def acquire_bnhtrd_sample(meta: dict[str, Any]) -> dict[str, Any]:
     return {"images": len(imgs), "xmls": len(xmls), "xlsx": len(xlsxs), "dir": str(extract_dir.relative_to(PROJECT_ROOT))}
 
 
-def check_hf_dataset_info(repo_id: str) -> dict[str, Any]:
+def check_hf_dataset_info(repo_id: str, token: str | None = None) -> dict[str, Any]:
     from huggingface_hub import HfApi
 
-    api = HfApi()
+    api = HfApi(token=token)
     try:
         info = api.dataset_info(repo_id)
         return {
@@ -219,6 +221,7 @@ def download_hf_image_dataset(
     repo_id: str,
     target_dir: Path,
     max_samples: int | None = None,
+    token: str | None = None,
 ) -> list[dict[str, Any]]:
     from datasets import load_dataset
 
@@ -232,7 +235,7 @@ def download_hf_image_dataset(
         if existing:
             return existing
 
-    ds = load_dataset(repo_id)
+    ds = load_dataset(repo_id, token=token)
     records: list[dict[str, Any]] = []
     seen_hashes: set[str] = set()
 
@@ -461,19 +464,25 @@ def run_acquisition() -> dict[str, Any]:
 
     # 2. Hugging Face Datasets
     hf_targets = [
-        ("shaoncsecu/BN-HTRd_Splitted", "CC BY 4.0 (BN-HTRd derived)", True, False, None),
-        ("ashrafulsohan/bengali-handwritten-text", "CC BY-NC 4.0", False, False, None),
-        ("rupomkhondaker/Bangla_OCR_Hand_writing", "Unstated (Benchmark Only)", False, True, 221),
-        ("meharuhanzz/OCR-Bench1000-Bengali", "MIT (Benchmark Only)", True, True, 200),
+        ("shaoncsecu/BN-HTRd_Splitted", "CC BY 4.0 (BN-HTRd derived)", True, False, None, True),
+        ("ashrafulsohan/bengali-handwritten-text", "CC BY-NC 4.0", False, False, None, False),
+        ("rupomkhondaker/Bangla_OCR_Hand_writing", "Unstated (Benchmark Only)", False, True, 221, False),
+        ("meharuhanzz/OCR-Bench1000-Bengali", "MIT (Benchmark Only)", True, True, 200, True),
     ]
-    for repo_id, lic, comm_ok, bench_only, cap in hf_targets:
-        info = check_hf_dataset_info(repo_id)
+    hf_token = os.environ.get("HF_TOKEN") or None
+    for repo_id, lic, comm_ok, bench_only, cap, expected_gated in hf_targets:
+        info = check_hf_dataset_info(repo_id, token=hf_token)
+        if expected_gated:
+            info.setdefault("gated", True)
         downloaded_recs: list[dict[str, Any]] = []
-        download_err: str | None = None
-        if info.get("accessible") and not info.get("gated"):
+        download_err: str | None = None if info.get("accessible") else str(info.get("error") or "Hub metadata unavailable")
+        if info.get("accessible") and (not info.get("gated") or hf_token):
             try:
                 downloaded_recs = download_hf_image_dataset(
-                    repo_id, RAW_DIR / repo_id.replace("/", "__"), max_samples=cap
+                    repo_id,
+                    RAW_DIR / repo_id.replace("/", "__"),
+                    max_samples=cap,
+                    token=hf_token,
                 )
             except Exception as exc:
                 download_err = str(exc)
