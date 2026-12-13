@@ -1,4 +1,4 @@
-# Repeatable setup for Orus V0, Hugging Face datasets, and NVIDIA configuration.
+# Repeatable setup for local OCR engines and Hugging Face datasets.
 $ErrorActionPreference = "Stop"
 
 function Invoke-CheckedNative {
@@ -24,7 +24,7 @@ New-Item -ItemType Directory -Force -Path $env:HF_HOME, $env:HF_DATASETS_CACHE, 
 
 if (-not (Test-Path ".env")) {
     Copy-Item ".env.example" ".env"
-    Write-Host "Created .env. Add NVIDIA_API_KEY and HF_TOKEN when available."
+    Write-Host "Created .env. Add a replacement OPENROUTER_API_KEY and HF_TOKEN when available."
 }
 
 $GitXetDir = Join-Path $env:LOCALAPPDATA "Programs\Git-Xet"
@@ -55,8 +55,20 @@ if (Test-Path (Join-Path $OrusDir ".git")) {
     )
 }
 
+$BengaliWordDir = Join-Path $Root "third_party\bengali_word_ocr"
+if (Test-Path (Join-Path $BengaliWordDir ".git")) {
+    Invoke-CheckedNative -Command "git" -Arguments @("-C", $BengaliWordDir, "pull", "--ff-only")
+} else {
+    Invoke-CheckedNative -Command "git" -Arguments @(
+        "clone", "--depth", "1", "https://github.com/QuwsarOhi/bengali_word_ocr.git", $BengaliWordDir
+    )
+}
+
+Invoke-CheckedNative -Command ".\.venv\Scripts\python.exe" -Arguments @(
+    "-m", "pip", "install", "-r", "requirements-bengali-word-ocr.txt"
+)
 Invoke-CheckedNative -Command ".\.venv\Scripts\python.exe" -Arguments @("scripts\download_models.py")
 Invoke-CheckedNative -Command ".\.venv\Scripts\python.exe" -Arguments @("scripts\acquire_datasets.py")
-Invoke-CheckedNative -Command ".\.venv\Scripts\python.exe" -Arguments @("scripts\smoke_nvidia.py")
+Invoke-CheckedNative -Command ".\.venv\Scripts\python.exe" -Arguments @("scripts\smoke_openrouter.py")
 
-Write-Host "External-source setup finished. Gated sources require accepted terms plus HF_TOKEN in .env."
+Write-Host "External-source setup finished, including selectable Bengali Word OCR. Gated sources require accepted terms plus HF_TOKEN in .env."

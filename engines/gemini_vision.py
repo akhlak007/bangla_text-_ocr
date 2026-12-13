@@ -11,6 +11,7 @@ from engines.cloud_utils import (
     CloudRateLimitError,
     CloudUsageStore,
     encode_png_bytes,
+    make_attempt_recorder,
     retry_with_backoff,
 )
 from verification.bengali_text import detect_script, format_ocr_outputs
@@ -155,13 +156,6 @@ class GeminiVisionEngine(BaseOCREngine):
                 cached=True,
             )
 
-        allowed, reason = self.usage_store.check_rate_limits(self.name, self.max_rpm, self.max_rpd)
-        if not allowed:
-            self.usage_store.record_usage(
-                self.name, model_id, status="rate_limited", http_status=429, error_code="local_rate_limit"
-            )
-            raise CloudRateLimitError(reason or "Gemini rate limit exceeded")
-
         t0 = time.perf_counter()
 
         def _call() -> str:
@@ -184,6 +178,9 @@ class GeminiVisionEngine(BaseOCREngine):
                 max_retries=self.max_retries,
                 base_delay=1.0,
                 should_retry=_is_transient_gemini_error,
+                on_attempt=make_attempt_recorder(
+                    self.usage_store, self.name, model_id, self.max_rpm, self.max_rpd
+                ),
             )
         except Exception as exc:
             latency = round(1000.0 * (time.perf_counter() - t0), 2)
@@ -194,12 +191,20 @@ class GeminiVisionEngine(BaseOCREngine):
                 http_status=429 if "429" in str(exc) else None,
                 latency_ms=latency,
                 error_code=type(exc).__name__,
+                counts_toward_quota=False,
             )
             raise
 
         latency = round(1000.0 * (time.perf_counter() - t0), 2)
         self.usage_store.put_cached(cache_key, self.name, model_id, img_sha, {"text": text})
-        self.usage_store.record_usage(self.name, model_id, status="ok", http_status=200, latency_ms=latency)
+        self.usage_store.record_usage(
+            self.name,
+            model_id,
+            status="ok",
+            http_status=200,
+            latency_ms=latency,
+            counts_toward_quota=False,
+        )
         return self._build_result(text, model_id=model_id, latency_ms=latency, cached=False)
 
     def _build_result(self, raw_text: str, model_id: str, latency_ms: float, cached: bool) -> OCRResult:

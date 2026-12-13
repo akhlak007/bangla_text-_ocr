@@ -67,8 +67,18 @@ def test_public_package_validates_modes_and_configuration():
 
 def test_cli_contract_exposes_offline_recognition_options():
     parser = build_parser()
-    args = parser.parse_args(["sample.png", "--mode", "line", "--json"])
+    args = parser.parse_args(
+        [
+            "sample.png",
+            "--mode",
+            "line",
+            "--local-engine",
+            "bengali_word_ocr",
+            "--json",
+        ]
+    )
 
     assert args.image == Path("sample.png")
     assert args.mode == "line"
     assert args.json is True
+    assert args.local_engine == "bengali_word_ocr"

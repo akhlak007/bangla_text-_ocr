@@ -27,6 +27,9 @@ dependencies = [
   "uvicorn>=0.30",
 ]
 
+[project.optional-dependencies]
+bengali-word-ocr = ["tensorflow==2.22.0"]
+
 [project.urls]
 Documentation = "https://github.com/Orus-Research/Orus-OCR-V1.0"
 
@@ -38,3 +41,4 @@ include = ["adaptive_bangla_htr*", "backend*", "engines*", "preprocessing*", "ve
 
 [tool.setuptools.package-data]
 "adaptive_bangla_htr._vendor.orus_runtime" = ["LICENSE"]
+"engines" = ["resources/*.json"]

@@ -387,6 +387,7 @@ def write_dataset_report(db: AppDatabase, summary: dict[str, Any]) -> None:
             "",
             "- **Perceptual Deduplication**: Hugging Face datasets were deduplicated with `imagehash.phash` before saving PNG crops.",
             "- **Writer/Page-Disjoint Splits**: BanglaWriting lines are split deterministically by MD5 hash of the page/writer ID (`15%` test, `10%` val, `75%` train) so no writer page appears in multiple splits.",
+            "- **BN-HTRd Full Import**: The local release is indexed through a directory junction and split by deterministic writer hash. Every emitted image path is validated and source annotation anomalies are quarantined.",
             "- **Font-Disjoint Synthetic Splits**: GlyphScribe synthetic lines are split by MD5 hash of the font family name (`15%` test unseen fonts, `15%` val, `70%` train).",
             "- **Benchmark Isolation**: `rupomkhondaker/Bangla_OCR_Hand_writing` (221 real handwritten lines) is strictly kept out of training manifests and reserved for held-out evaluation.",
             "- **Unicode Normalization**: Original transcriptions (`original_text`) are preserved alongside NFC-normalized Bengali strings (`text_nfc`).",
@@ -394,10 +395,73 @@ def write_dataset_report(db: AppDatabase, summary: dict[str, Any]) -> None:
             "## Gated / Large Remote Datasets",
             "",
             "- `shaoncsecu/BN-HTRd_Splitted` (`cc-by-4.0`) and `meharuhanzz/OCR-Bench1000-Bengali` (`mit`) are gated on Hugging Face (`gated=true`) and require user login + terms acceptance.",
-            "- `BN-HTRd` (`743k6dm543/4`, CC BY 4.0) and `BanglaWriting` (`r43wkvdk4w/1`, CC BY-NC 3.0) metadata APIs succeeded (`200 OK`), while direct Mendeley CDN file downloads returned `403 Forbidden` for automated clients (manual browser download instructions are documented in `USER_ACTION_REQUIRED.md`).",
+            "- `BN-HTRd` (`743k6dm543/4`, CC BY 4.0) is imported from the user-provided full local release. `BanglaWriting` (`r43wkvdk4w/1`, CC BY-NC 3.0) is also imported locally; remote metadata remains recorded for provenance.",
         ]
     )
     (PROJECT_ROOT / "DATASET_REPORT.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def load_validated_full_bnhtrd() -> dict[str, Any] | None:
+    """Revalidate the local full manifest instead of trusting a stale summary file."""
+    output_dir = PROCESSED_DIR / "bnhtrd_full"
+    validation_path = output_dir / "validation.json"
+    manifest_path = output_dir / "samples.jsonl"
+    anomaly_path = output_dir / "source_anomalies.jsonl"
+    junction = RAW_DIR / "bnhtrd_full_source"
+    if (
+        not validation_path.is_file()
+        or not manifest_path.is_file()
+        or not anomaly_path.is_file()
+        or not junction.is_dir()
+    ):
+        return None
+    try:
+        candidate = json.loads(validation_path.read_text(encoding="utf-8"))
+        manifest_bytes = manifest_path.read_bytes()
+        if hashlib.sha256(manifest_bytes).hexdigest() != candidate.get("manifest_sha256"):
+            return None
+        anomaly_bytes = anomaly_path.read_bytes()
+        if hashlib.sha256(anomaly_bytes).hexdigest() != candidate.get("source_anomalies_sha256"):
+            return None
+        anomalies = [
+            json.loads(line) for line in anomaly_bytes.decode("utf-8").splitlines() if line
+        ]
+        anomaly_categories: dict[str, int] = {}
+        for anomaly in anomalies:
+            anomaly_type = anomaly["type"]
+            anomaly_categories[anomaly_type] = anomaly_categories.get(anomaly_type, 0) + 1
+        if len(anomalies) != int(candidate.get("source_anomaly_count", -1)):
+            return None
+        if dict(sorted(anomaly_categories.items())) != candidate.get("source_anomaly_categories"):
+            return None
+        if str(junction.resolve()) != candidate.get("source_identity"):
+            return None
+        records = [json.loads(line) for line in manifest_bytes.decode("utf-8").splitlines() if line]
+        if len(records) != int(candidate.get("samples", 0)) or not records:
+            return None
+        writers_by_split: dict[str, set[str]] = {key: set() for key in ("train", "validation", "test")}
+        paths: list[str] = []
+        for record in records:
+            split = record["split"]
+            if split not in writers_by_split:
+                return None
+            writers_by_split[split].add(record["writer_key"])
+            raw_path = Path(record["image_path"])
+            image_path = raw_path if raw_path.is_absolute() else PROJECT_ROOT / raw_path
+            if not image_path.is_file():
+                return None
+            paths.append(str(image_path.resolve()))
+        if len(paths) != len(set(paths)):
+            return None
+        if (
+            writers_by_split["train"] & writers_by_split["validation"]
+            or writers_by_split["train"] & writers_by_split["test"]
+            or writers_by_split["validation"] & writers_by_split["test"]
+        ):
+            return None
+        return candidate
+    except (KeyError, OSError, UnicodeError, ValueError, TypeError, json.JSONDecodeError):
+        return None
 
 
 def run_acquisition() -> dict[str, Any]:
@@ -409,6 +473,7 @@ def run_acquisition() -> dict[str, Any]:
     # 1. Mendeley BN-HTRd & BanglaWriting
     bnhtrd_meta = check_mendeley_metadata("743k6dm543")
     bw_meta = check_mendeley_metadata("r43wkvdk4w")
+    full_validation = load_validated_full_bnhtrd()
 
     bw_recs: list[dict[str, Any]] = []
     if bw_meta.get("accessible"):
@@ -440,12 +505,19 @@ def run_acquisition() -> dict[str, Any]:
         source_url="https://data.mendeley.com/datasets/743k6dm543/4",
         license="CC BY 4.0",
         commercial_allowed=True,
-        training_eligible=bool(bnhtrd_sample_info.get("images")),
+        training_eligible=bool(full_validation or bnhtrd_sample_info.get("images")),
         benchmark_only=False,
-        sample_count=int(bnhtrd_sample_info.get("images", 0)),
-        status="sample_downloaded" if bnhtrd_sample_info.get("images") else "manual_download_required",
-        local_path=bnhtrd_sample_info.get("dir"),
-        notes=bnhtrd_notes,
+        sample_count=int(full_validation["samples"]) if full_validation else int(bnhtrd_sample_info.get("images", 0)),
+        status="full_local_imported" if full_validation else "sample_downloaded" if bnhtrd_sample_info.get("images") else "manual_download_required",
+        local_path=str((PROCESSED_DIR / "bnhtrd_full" / "samples.jsonl").relative_to(PROJECT_ROOT)) if full_validation else bnhtrd_sample_info.get("dir"),
+        notes=(
+            f"Full local release indexed without copying: {full_validation['samples']} labeled lines, "
+            f"{full_validation['writers']} writer-disjoint writers, validation passed; "
+            f"{len(full_validation.get('quarantined_workbooks', []))} mislabeled workbook quarantined and "
+            f"{full_validation.get('excluded_missing_images', 0)} missing-image annotations excluded."
+            if full_validation
+            else bnhtrd_notes
+        ),
     )
     db.upsert_dataset(
         name="BanglaWriting (Mendeley r43wkvdk4w/1)",
@@ -459,7 +531,11 @@ def run_acquisition() -> dict[str, Any]:
         local_path="datasets/raw/banglawriting" if bw_recs else None,
         notes=bw_notes,
     )
-    report["datasets"]["BN-HTRd"] = {"meta": bnhtrd_meta, "sample": bnhtrd_sample_info}
+    report["datasets"]["BN-HTRd"] = {
+        "meta": bnhtrd_meta,
+        "sample": bnhtrd_sample_info,
+        "full_local": full_validation,
+    }
     report["datasets"]["BanglaWriting"] = {"meta": bw_meta, "extracted_lines": len(bw_recs)}
 
     # 2. Hugging Face Datasets

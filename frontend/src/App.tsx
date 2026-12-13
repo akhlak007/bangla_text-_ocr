@@ -54,7 +54,7 @@ export function App() {
           </button>
         ))}
         <div className="sidebar-footer">
-          <div>Primary Engine: Orus-OCR-1.0</div>
+          <div>Primary Engine: Orus-OCR (Local)</div>
           <div>
             Mode: {offline === null ? "Checking API..." : offline ? "Offline Only" : "Local-First Hybrid"}
           </div>

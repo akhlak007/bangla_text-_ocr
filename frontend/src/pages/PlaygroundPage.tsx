@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { runOcr, submitFeedback } from "../api";
+import { useEffect, useRef, useState } from "react";
+import { fetchHealth, runOcr, submitFeedback } from "../api";
 import type { OCRResponse } from "../types";
 
 export function PlaygroundPage() {
@@ -10,9 +10,11 @@ export function PlaygroundPage() {
   const [mode, setMode] = useState<"page" | "line">("page");
   const [fast, setFast] = useState(false);
   const [preset, setPreset] = useState("auto");
+  const [localEngine, setLocalEngine] = useState<"orus" | "bengali_word_ocr">("orus");
   const [isSensitive, setIsSensitive] = useState(true);
   const [allowCloud, setAllowCloud] = useState(false);
   const [forceCloud, setForceCloud] = useState(false);
+  const [cloudProvider, setCloudProvider] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<OCRResponse | null>(null);
@@ -20,6 +22,25 @@ export function PlaygroundPage() {
   const [editableText, setEditableText] = useState("");
   const [imgDims, setImgDims] = useState<{ w: number; h: number }>({ w: 1, h: 1 });
   const [feedbackNotice, setFeedbackNotice] = useState<string | null>(null);
+  const [serverOffline, setServerOffline] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function refreshServerMode() {
+      try {
+        const health = await fetchHealth();
+        if (active) setServerOffline(Boolean(health.offline_mode));
+      } catch {
+        if (active) setServerOffline(null);
+      }
+    }
+    void refreshServerMode();
+    const timer = window.setInterval(refreshServerMode, 5000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   function selectFile(f: File) {
     setFile(f);
@@ -32,6 +53,12 @@ export function PlaygroundPage() {
 
   async function handleRun() {
     if (!file) return;
+    if (allowCloud && serverOffline) {
+      setError(
+        "Cloud processing is blocked by global Offline Mode. Disable Offline Mode in API Monitor first."
+      );
+      return;
+    }
     setLoading(true);
     setError(null);
     setFeedbackNotice(null);
@@ -44,6 +71,8 @@ export function PlaygroundPage() {
         allowCloud,
         isSensitive,
         forceCloud,
+        cloudProvider: cloudProvider || undefined,
+        localEngine,
       });
       setResult(res);
       setEditableText(
@@ -176,6 +205,22 @@ export function PlaygroundPage() {
               <option value="aggressive_binary">Aggressive Binary Threshold</option>
             </select>
           </div>
+          <div>
+            <label className="muted">Local Engine</label>
+            <select
+              value={localEngine}
+              onChange={(e) =>
+                setLocalEngine(e.target.value as "orus" | "bengali_word_ocr")
+              }
+              aria-label="Local OCR engine"
+            >
+              <option value="orus">Orus OCR (Default)</option>
+              <option value="bengali_word_ocr">Bengali Word OCR (DenseNet + GRU)</option>
+            </select>
+            <div className="muted" style={{ marginTop: 4, fontSize: 12 }}>
+              Bengali Word OCR is a local word/line model. Character grids need cloud verification or a dedicated character classifier.
+            </div>
+          </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6, justifyContent: "center" }}>
             <label style={{ fontSize: 13 }}>
               <input type="checkbox" checked={fast} onChange={(e) => setFast(e.target.checked)} /> Fast CPU Mode
@@ -186,20 +231,48 @@ export function PlaygroundPage() {
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6, justifyContent: "center" }}>
             <label style={{ fontSize: 13 }}>
-              <input type="checkbox" checked={allowCloud} onChange={(e) => setAllowCloud(e.target.checked)} /> Permit Cloud Fallback
+              <input
+                type="checkbox"
+                checked={allowCloud}
+                disabled={serverOffline === true}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setAllowCloud(checked);
+                  if (!checked) {
+                    setForceCloud(false);
+                    setCloudProvider("");
+                  }
+                }}
+              /> Permit Cloud Fallback
             </label>
             <label style={{ fontSize: 13 }}>
               <input
                 type="checkbox"
                 checked={forceCloud}
-                disabled={!allowCloud}
+                disabled={!allowCloud || serverOffline === true}
                 onChange={(e) => setForceCloud(e.target.checked)}
               /> Force Cloud Verification
             </label>
           </div>
         </div>
 
+        {serverOffline === true && (
+          <div className="badge badge-danger" style={{ marginTop: 12 }}>
+            Global Offline Mode is active. OpenRouter controls are disabled; change it in API Monitor.
+          </div>
+        )}
+
         <div className="row-flex" style={{ marginTop: 14 }}>
+          <select
+            value={cloudProvider}
+            disabled={!allowCloud}
+            onChange={(e) => setCloudProvider(e.target.value)}
+            aria-label="Cloud provider"
+            style={{ maxWidth: 240 }}
+          >
+            <option value="">Cloud: OpenRouter (Automatic)</option>
+            <option value="openrouter">Cloud: OpenRouter</option>
+          </select>
           <button className="btn btn-primary" disabled={!file || loading} onClick={handleRun}>
             {loading ? "Running OCR..." : "Recognize Handwriting"}
           </button>

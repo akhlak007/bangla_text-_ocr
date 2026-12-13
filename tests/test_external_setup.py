@@ -46,11 +46,13 @@ def test_windows_setup_checks_every_native_command_exit_code():
     assert "Test-Path $GitXetExe" in script
     assert 'Invoke-CheckedNative -Command "winget"' in script
     assert 'Invoke-CheckedNative -Command "git-xet"' in script
-    assert script.count('Invoke-CheckedNative -Command "git"') == 2
-    assert script.count('Invoke-CheckedNative -Command ".\\.venv\\Scripts\\python.exe"') == 3
+    assert script.count('Invoke-CheckedNative -Command "git"') == 4
+    assert script.count('Invoke-CheckedNative -Command ".\\.venv\\Scripts\\python.exe"') == 4
+    assert "QuwsarOhi/bengali_word_ocr.git" in script
+    assert "requirements-bengali-word-ocr.txt" in script
 
 
-def test_nvidia_smoke_defaults_to_health_only_without_network():
+def test_nvidia_smoke_is_disabled_by_openrouter_only_policy():
     env = os.environ.copy()
     env["NVIDIA_API_KEY"] = ""
     completed = subprocess.run(
@@ -64,4 +66,22 @@ def test_nvidia_smoke_defaults_to_health_only_without_network():
     )
 
     assert completed.returncode == 0
+    assert "NVIDIA direct access is disabled" in completed.stdout
+
+
+def test_openrouter_smoke_defaults_to_health_only_without_network():
+    env = os.environ.copy()
+    env["OPENROUTER_API_KEY"] = ""
+    completed = subprocess.run(
+        [sys.executable, "scripts/smoke_openrouter.py"],
+        cwd=PROJECT_ROOT,
+        env=env,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        check=False,
+    )
+
+    assert completed.returncode == 0
     assert '"api_key_configured": false' in completed.stdout
+    assert '"zero_data_retention_required": true' in completed.stdout

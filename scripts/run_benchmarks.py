@@ -19,15 +19,17 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import psutil
+from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from engines.gemini_vision import GeminiVisionEngine
+load_dotenv(PROJECT_ROOT / ".env")
+
 from engines.gradet_engine import GraDeTHTREngine
-from engines.nvidia_nemotron import NvidiaNemotronEngine
 from engines.orus_engine import OrusOCREngine
+from engines.openrouter_vision import OpenRouterVisionEngine
 from preprocessing.pipeline import PreprocessConfig, Preprocessor
 from verification.bengali_text import (
     compute_cer,
@@ -407,57 +409,25 @@ def run_all_benchmarks(max_per_set: int = 50, cloud_budget: int = 5, allow_cloud
             "items": bench_sets["rupom_handwritten_lines"]["items"][:cloud_budget],
         }
 
-    nvidia = NvidiaNemotronEngine()
-    if allow_cloud and nvidia.health_check()["api_key_configured"] and cloud_subset:
-        r_nv, _ = evaluate_engine(
-            "NVIDIA Nemotron 3.5 Parse",
-            lambda img, mode="line": nvidia.recognize(img, allow_cloud=True, is_sensitive=False),
+    openrouter = OpenRouterVisionEngine()
+    if allow_cloud and openrouter.health_check()["api_key_configured"] and cloud_subset:
+        r_or, _ = evaluate_engine(
+            "OpenRouter Vision",
+            lambda img, mode="line": openrouter.recognize(img, allow_cloud=True, is_sensitive=False),
             cloud_subset,
             api_calls_per_doc=1.0,
         )
-        all_rows.extend(r_nv)
+        all_rows.extend(r_or)
     else:
         all_rows.append(
             {
-                "engine": "NVIDIA Nemotron 3.5 Parse",
+                "engine": "OpenRouter Vision",
                 "dataset": "rupom_budget_sample",
                 "mode": "line",
                 "resolved_preset": "raw",
                 "samples": 0,
                 "failures": 0,
-                "status": "skipped_no_api_key" if not nvidia.health_check()["api_key_configured"] else "skipped_offline_budget",
-                "cer": "",
-                "wer": "",
-                "grapheme_er": "",
-                "conjunct_er": "",
-                "exact_match_rate": "",
-                "mean_latency_ms": "",
-                "peak_rss_mb": "",
-                "cpu_util_pct": "",
-                "api_calls_per_doc": 0,
-                "unreadable_rate": "",
-            }
-        )
-
-    gemini = GeminiVisionEngine()
-    if allow_cloud and gemini.health_check()["api_key_configured"] and cloud_subset:
-        r_gm, _ = evaluate_engine(
-            "Google Gemini Vision",
-            lambda img, mode="line": gemini.recognize(img, allow_cloud=True, is_sensitive=False),
-            cloud_subset,
-            api_calls_per_doc=1.0,
-        )
-        all_rows.extend(r_gm)
-    else:
-        all_rows.append(
-            {
-                "engine": "Google Gemini Vision",
-                "dataset": "rupom_budget_sample",
-                "mode": "line",
-                "resolved_preset": "raw",
-                "samples": 0,
-                "failures": 0,
-                "status": "skipped_no_api_key" if not gemini.health_check()["api_key_configured"] else "skipped_offline_budget",
+                "status": "skipped_no_api_key" if not openrouter.health_check()["api_key_configured"] else "skipped_offline_budget",
                 "cer": "",
                 "wer": "",
                 "grapheme_er": "",
@@ -507,7 +477,7 @@ def run_all_benchmarks(max_per_set: int = 50, cloud_budget: int = 5, allow_cloud
             "",
             f"- **Selected Production Local Engine**: `{orus.model_version}` is verified operational offline on CPU at low memory footprint and provides per-line confidence scores plus Bangla+English+mixed detection.",
             "- **GraDeT-HTR**: Adapter and `BnGraphemizer` are integrated, while official pretrained recognition weights are gated behind manual author email approval (`mahmudulyeamim@gmail.com`).",
-            "- **Cloud Providers**: NVIDIA Nemotron 3.5 Parse and Google Gemini Vision adapters are implemented and verified via mocked integration tests; live API measurements await user API keys (`NVIDIA_API_KEY` and `GEMINI_API_KEY`).",
+            "- **Cloud Provider**: OpenRouter Vision is the only application cloud route. Live API measurements await a user-owned replacement key and explicit opt-in.",
         ]
     )
     (reports_dir / "baseline_report.md").write_text("\n".join(md), encoding="utf-8")

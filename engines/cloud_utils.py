@@ -62,10 +62,16 @@ class CloudUsageStore:
                     cached INTEGER NOT NULL DEFAULT 0,
                     latency_ms REAL,
                     error_code TEXT,
+                    counts_toward_quota INTEGER NOT NULL DEFAULT 1,
                     created_at TEXT NOT NULL
                 )
                 """
             )
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(cloud_usage)")}
+            if "counts_toward_quota" not in columns:
+                conn.execute(
+                    "ALTER TABLE cloud_usage ADD COLUMN counts_toward_quota INTEGER NOT NULL DEFAULT 1"
+                )
             conn.commit()
 
     @staticmethod
@@ -108,14 +114,16 @@ class CloudUsageStore:
             rpm = conn.execute(
                 """
                 SELECT COUNT(*) FROM cloud_usage
-                WHERE provider = ? AND cached = 0 AND created_at >= ?
+                WHERE provider = ? AND cached = 0 AND counts_toward_quota = 1
+                  AND status != 'rate_limited' AND created_at >= ?
                 """,
                 (provider, minute_ago),
             ).fetchone()[0]
             rpd = conn.execute(
                 """
                 SELECT COUNT(*) FROM cloud_usage
-                WHERE provider = ? AND cached = 0 AND created_at >= ?
+                WHERE provider = ? AND cached = 0 AND counts_toward_quota = 1
+                  AND status != 'rate_limited' AND created_at >= ?
                 """,
                 (provider, day_start),
             ).fetchone()[0]
@@ -134,16 +142,62 @@ class CloudUsageStore:
         http_status: int | None = None,
         latency_ms: float | None = None,
         error_code: str | None = None,
+        counts_toward_quota: bool = True,
     ) -> None:
         now = datetime.now(timezone.utc).isoformat()
         with self._lock, self._connect() as conn:
             conn.execute(
                 """
                 INSERT INTO cloud_usage
-                (provider, model_id, status, http_status, cached, latency_ms, error_code, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                (provider, model_id, status, http_status, cached, latency_ms, error_code,
+                 counts_toward_quota, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (provider, model_id, status, http_status, int(cached), latency_ms, error_code, now),
+                (
+                    provider,
+                    model_id,
+                    status,
+                    http_status,
+                    int(cached),
+                    latency_ms,
+                    error_code,
+                    int(counts_toward_quota),
+                    now,
+                ),
+            )
+            conn.commit()
+
+    def reserve_attempt(
+        self, provider: str, model_id: str, max_rpm: int, max_rpd: int, attempt: int
+    ) -> None:
+        """Atomically enforce quota and reserve one outbound request slot."""
+        now = datetime.now(timezone.utc)
+        minute_ago = datetime.fromtimestamp(now.timestamp() - 60.0, tz=timezone.utc).isoformat()
+        day_start = now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+        created_at = now.isoformat()
+        with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            rpm = conn.execute(
+                """SELECT COUNT(*) FROM cloud_usage
+                   WHERE provider = ? AND cached = 0 AND counts_toward_quota = 1
+                     AND status != 'rate_limited' AND created_at >= ?""",
+                (provider, minute_ago),
+            ).fetchone()[0]
+            rpd = conn.execute(
+                """SELECT COUNT(*) FROM cloud_usage
+                   WHERE provider = ? AND cached = 0 AND counts_toward_quota = 1
+                     AND status != 'rate_limited' AND created_at >= ?""",
+                (provider, day_start),
+            ).fetchone()[0]
+            if rpm >= max_rpm or rpd >= max_rpd:
+                conn.rollback()
+                limit = f"RPM limit reached ({rpm}/{max_rpm})" if rpm >= max_rpm else f"RPD limit reached ({rpd}/{max_rpd})"
+                raise CloudRateLimitError(f"{provider} {limit}")
+            conn.execute(
+                """INSERT INTO cloud_usage
+                   (provider, model_id, status, cached, error_code, counts_toward_quota, created_at)
+                   VALUES (?, ?, 'retry_attempt', 0, ?, 1, ?)""",
+                (provider, model_id, f"attempt_{attempt + 1}", created_at),
             )
             conn.commit()
 
@@ -157,9 +211,14 @@ class CloudUsageStore:
                 SELECT provider,
                        SUM(CASE WHEN cached = 0 AND status = 'ok' THEN 1 ELSE 0 END) AS live_ok,
                        SUM(CASE WHEN cached = 1 THEN 1 ELSE 0 END) AS cache_hits,
-                       SUM(CASE WHEN cached = 0 AND status != 'ok' THEN 1 ELSE 0 END) AS failures,
-                       SUM(CASE WHEN cached = 0 AND created_at >= ? THEN 1 ELSE 0 END) AS today_calls,
-                       SUM(CASE WHEN cached = 0 AND created_at >= ? THEN 1 ELSE 0 END) AS minute_calls
+                       SUM(CASE WHEN cached = 0 AND status NOT IN ('ok', 'rate_limited', 'retry_attempt')
+                           THEN 1 ELSE 0 END) AS failures,
+                       SUM(CASE WHEN cached = 0 AND counts_toward_quota = 1
+                           AND status != 'rate_limited' AND created_at >= ?
+                           THEN 1 ELSE 0 END) AS today_calls,
+                       SUM(CASE WHEN cached = 0 AND counts_toward_quota = 1
+                           AND status != 'rate_limited' AND created_at >= ?
+                           THEN 1 ELSE 0 END) AS minute_calls
                 FROM cloud_usage
                 GROUP BY provider
                 """,
@@ -184,10 +243,17 @@ def retry_with_backoff(
     max_retries: int = 2,
     base_delay: float = 1.0,
     should_retry: Callable[[Exception], bool] | None = None,
+    on_attempt: Callable[[int], None] | None = None,
 ) -> Any:
-    """Bounded exponential backoff retry for transient HTTP 429 / 5xx / timeout errors."""
+    """Bounded exponential backoff retry for transient HTTP 429 / 5xx / timeout errors.
+
+    ``on_attempt`` receives the zero-based attempt index before each call, which lets
+    callers account for every outbound request (including retries) in quota stores.
+    """
     last_exc: Exception | None = None
     for attempt in range(max_retries + 1):
+        if on_attempt is not None:
+            on_attempt(attempt)
         try:
             return fn()
         except Exception as exc:
@@ -198,3 +264,18 @@ def retry_with_backoff(
             time.sleep(delay)
     assert last_exc is not None
     raise last_exc
+
+
+def make_attempt_recorder(
+    store: CloudUsageStore,
+    provider: str,
+    model_id: str,
+    max_rpm: int,
+    max_rpd: int,
+) -> Callable[[int], None]:
+    """Atomically reserve quota immediately before every outbound request attempt."""
+
+    def _record(attempt: int) -> None:
+        store.reserve_attempt(provider, model_id, max_rpm, max_rpd, attempt)
+
+    return _record

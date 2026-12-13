@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-11T10:28:23.801905+00:00",
+  "generated_at_utc": "2026-12-12T17:27:28.256045+00:00",
   "command_scope": {
     "max_per_set": 10,
     "cloud_budget": 5,
@@ -19,7 +19,7 @@
     },
     "orus_manifest": {
       "path": "models/orus/manifest.json",
-      "sha256": "18a2166f53df8af63f7313e26d6af96f762703dccd1385ea238312793b021b65"
+      "sha256": "cd564f326b83b2820b68769fcdef3f762eec3b61b19d2ed71d3a3e17ad6c00d0"
     },
     "gradet_weights_available": false
   }

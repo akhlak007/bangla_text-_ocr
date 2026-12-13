@@ -28,11 +28,19 @@ if str(PROJECT_ROOT) not in sys.path:
 load_dotenv(PROJECT_ROOT / ".env")
 
 from backend.database import AppDatabase
+from engines.bengali_word_ocr_engine import (
+    BengaliWordOCREngine,
+    BengaliWordOCRReadinessError,
+)
 from engines.cloud_utils import CloudUsageStore
-from engines.gemini_vision import GeminiVisionEngine
 from engines.gradet_engine import GraDeTHTREngine
-from engines.hybrid_router import HybridOCRPipeline, HybridRoutingConfig
-from engines.nvidia_nemotron import NvidiaNemotronEngine
+from engines.hybrid_router import (
+    SUPPORTED_CLOUD_PROVIDERS,
+    SUPPORTED_LOCAL_ENGINES,
+    HybridOCRPipeline,
+    HybridRoutingConfig,
+)
+from engines.openrouter_vision import OpenRouterVisionEngine
 from engines.orus_engine import OrusOCREngine
 from preprocessing.pipeline import PreprocessConfig, Preprocessor, load_image_preserving_original
 from verification.bengali_text import align_words, compute_metrics, format_ocr_outputs
@@ -60,7 +68,7 @@ class FeedbackCreateRequest(BaseModel):
     cloud_prediction: str | None = None
     cloud_provider: str | None = None
     corrected_text: str
-    source_model: str = "active-orus-local"
+    source_model: str = Field(min_length=1, pattern=r".*\S.*")
     dataset_license: str = "user-contributed"
 
 
@@ -105,13 +113,22 @@ class AppState:
 
         self.orus = OrusOCREngine(threads=int(os.environ.get("OCR_CPU_THREADS", "4")))
         self.gradet = GraDeTHTREngine()
-        self.nvidia = NvidiaNemotronEngine(usage_store=self.usage_store)
-        self.gemini = GeminiVisionEngine(usage_store=self.usage_store)
+        self.bengali_word = BengaliWordOCREngine(
+            weights_dir=os.environ.get("BENGALI_WORD_OCR_WEIGHTS_DIR") or None,
+            vocab_path=os.environ.get("BENGALI_WORD_OCR_VOCAB_PATH") or None,
+            threads=int(
+                os.environ.get(
+                    "BENGALI_WORD_OCR_THREADS",
+                    os.environ.get("OCR_CPU_THREADS", "4"),
+                )
+            ),
+        )
+        self.openrouter = OpenRouterVisionEngine(usage_store=self.usage_store)
         self.pipeline = HybridOCRPipeline(
             orus_engine=self.orus,
             gradet_engine=self.gradet,
-            nvidia_engine=self.nvidia,
-            gemini_engine=self.gemini,
+            bengali_word_engine=self.bengali_word,
+            openrouter_engine=self.openrouter,
             usage_store=self.usage_store,
             routing_config=HybridRoutingConfig(
                 conf_high=float(os.environ.get("HYBRID_CONF_HIGH", "0.85")),
@@ -149,6 +166,18 @@ class AppState:
                 status="weights_available" if gradet_status["weights_available"] else "requires_author_weights",
                 notes=gradet_status["note"],
             )
+        bengali_status = self.bengali_word.health_check()
+        # register_model updates the existing engine/version record, so readiness
+        # stays current when optional artifacts are installed after first launch.
+        self.db.register_model(
+            engine="bengali_word_ocr",
+            version=self.bengali_word.model_version,
+            path=str(self.bengali_word.weights_dir),
+            base_model="DenseNet121 + BiGRU CTC",
+            is_active=False,
+            status="ready_local" if bengali_status["offline_ready"] else "unavailable",
+            notes="Selectable offline Bengali word/line recognizer trained on BanglaWriting.",
+        )
 
 
 def create_app(db_path: str | Path | None = None, pipeline: HybridOCRPipeline | None = None) -> FastAPI:
@@ -157,8 +186,8 @@ def create_app(db_path: str | Path | None = None, pipeline: HybridOCRPipeline | 
         state.pipeline = pipeline
         state.orus = pipeline.orus
         state.gradet = pipeline.gradet
-        state.nvidia = pipeline.nvidia
-        state.gemini = pipeline.gemini
+        state.bengali_word = pipeline.bengali_word
+        state.openrouter = pipeline.openrouter
 
     app = FastAPI(
         title="Adaptive Hybrid Bangla HTR API",
@@ -233,8 +262,8 @@ def create_app(db_path: str | Path | None = None, pipeline: HybridOCRPipeline | 
             "engines": {
                 "orus": state.orus.health_check(),
                 "gradet": state.gradet.health_check(),
-                "nvidia": state.nvidia.health_check(),
-                "gemini": state.gemini.health_check(),
+                "bengali_word_ocr": state.bengali_word.health_check(),
+                "openrouter": state.openrouter.health_check(),
             },
         }
 
@@ -248,9 +277,20 @@ def create_app(db_path: str | Path | None = None, pipeline: HybridOCRPipeline | 
         is_sensitive: bool = Form(True),
         force_cloud: bool = Form(False),
         cloud_provider: str | None = Form(None),
+        local_engine: str = Form("orus"),
     ) -> dict[str, Any]:
         if mode not in ("page", "line"):
             raise HTTPException(status_code=400, detail="mode must be 'page' or 'line'")
+        if cloud_provider and cloud_provider not in SUPPORTED_CLOUD_PROVIDERS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"cloud_provider must be one of: {', '.join(SUPPORTED_CLOUD_PROVIDERS)}",
+            )
+        if local_engine not in SUPPORTED_LOCAL_ENGINES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"local_engine must be one of: {', '.join(SUPPORTED_LOCAL_ENGINES)}",
+            )
         try:
             if preset != "auto":
                 PreprocessConfig.from_preset(preset)
@@ -258,17 +298,21 @@ def create_app(db_path: str | Path | None = None, pipeline: HybridOCRPipeline | 
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
         _, bgr, sha = await _read_and_validate_upload(file)
-        result = state.pipeline.process_image(
-            bgr,
-            mode=mode,
-            fast=fast,
-            preset=preset,
-            allow_cloud=allow_cloud,
-            is_sensitive=is_sensitive,
-            offline_mode=state.offline_mode,
-            force_cloud=force_cloud,
-            cloud_provider=cloud_provider,
-        )
+        try:
+            result = state.pipeline.process_image(
+                bgr,
+                mode=mode,
+                fast=fast,
+                preset=preset,
+                allow_cloud=allow_cloud,
+                is_sensitive=is_sensitive,
+                offline_mode=state.offline_mode,
+                force_cloud=force_cloud,
+                cloud_provider=cloud_provider,
+                local_engine=local_engine,
+            )
+        except (BengaliWordOCRReadinessError, FileNotFoundError, RuntimeError) as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
         result["stored_image_ref"] = f"/images/{sha}.png"
         state.db.record_ocr_request(
             image_sha256=sha,
@@ -291,9 +335,21 @@ def create_app(db_path: str | Path | None = None, pipeline: HybridOCRPipeline | 
         preset: str = Form("auto"),
         allow_cloud: bool = Form(False),
         is_sensitive: bool = Form(True),
+        cloud_provider: str | None = Form(None),
+        local_engine: str = Form("orus"),
     ) -> dict[str, Any]:
         if mode not in ("page", "line"):
             raise HTTPException(status_code=400, detail="mode must be 'page' or 'line'")
+        if cloud_provider and cloud_provider not in SUPPORTED_CLOUD_PROVIDERS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"cloud_provider must be one of: {', '.join(SUPPORTED_CLOUD_PROVIDERS)}",
+            )
+        if local_engine not in SUPPORTED_LOCAL_ENGINES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"local_engine must be one of: {', '.join(SUPPORTED_LOCAL_ENGINES)}",
+            )
         try:
             if preset != "auto":
                 PreprocessConfig.from_preset(preset)
@@ -313,10 +369,21 @@ def create_app(db_path: str | Path | None = None, pipeline: HybridOCRPipeline | 
                     allow_cloud=allow_cloud,
                     is_sensitive=is_sensitive,
                     offline_mode=state.offline_mode,
+                    cloud_provider=cloud_provider,
+                    local_engine=local_engine,
                 )
                 items.append({"filename": f.filename, "ok": True, "result": res})
             except HTTPException as exc:
                 items.append({"filename": f.filename, "ok": False, "error": exc.detail})
+            except BengaliWordOCRReadinessError as exc:
+                items.append(
+                    {
+                        "filename": f.filename,
+                        "ok": False,
+                        "error": str(exc),
+                        "error_type": "engine_not_ready",
+                    }
+                )
             except Exception as exc:
                 items.append({"filename": f.filename, "ok": False, "error": str(exc)})
         return {"count": len(items), "items": items}
@@ -488,12 +555,13 @@ def create_app(db_path: str | Path | None = None, pipeline: HybridOCRPipeline | 
             "allow_cloud_default": state.allow_cloud_default,
             "usage": state.usage_store.summary(),
             "limits": {
-                "nvidia": {"max_rpm": state.nvidia.max_rpm, "max_rpd": state.nvidia.max_rpd},
-                "gemini": {"max_rpm": state.gemini.max_rpm, "max_rpd": state.gemini.max_rpd},
+                "openrouter": {
+                    "max_rpm": state.openrouter.max_rpm,
+                    "max_rpd": state.openrouter.max_rpd,
+                },
             },
             "providers": {
-                "nvidia": state.nvidia.health_check(),
-                "gemini": state.gemini.health_check(),
+                "openrouter": state.openrouter.health_check(),
             },
         }
 

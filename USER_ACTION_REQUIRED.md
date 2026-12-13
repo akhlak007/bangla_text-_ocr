@@ -6,18 +6,11 @@ All automated workspace setup, dependency resolution, public model/dataset downl
 
 ---
 
-## 1. Optional Cloud Vision API Keys (`NVIDIA_API_KEY` & `GEMINI_API_KEY`)
+## 1. Optional OpenRouter Vision API Key
 
-- **Why manual:** Requires personal developer account authentication, terms acceptance, and API key generation without enabling paid billing.
-- **Google Gemini Vision API:**
-  1. Visit [Google AI Studio](https://aistudio.google.com/) and sign in with your Google account.
-  2. Click **Get API key → Create API key** in a free-tier project (verify no billing card is attached).
-  3. Copy `.env.example` to `.env` and set `GEMINI_API_KEY=<your-key>`.
-  4. Review free-tier data usage terms and quotas at [Gemini Pricing Docs](https://ai.google.dev/gemini-api/docs/pricing). The adapter discovers image-capable models at runtime; as of 2026-12-11 the preferred free-tier model is `gemini-3.5-flash-lite`.
-- **NVIDIA Nemotron 3.5 Parse:**
-  1. Visit [NVIDIA Nemotron 3.5 Parse API Reference](https://build.nvidia.com/nvidia/nemotron-3.5-parse/apireference) and sign in with an NVIDIA Developer account.
-  2. Generate an API key (`nvapi-...`).
-  3. Set `NVIDIA_API_KEY=<your-key>` inside `.env`.
+- **OpenRouter:** Revoke any key exposed in chat or logs. Create a replacement at `https://openrouter.ai/settings/keys`, store it only as `OPENROUTER_API_KEY` in `.env`, and use the dashboard's explicit cloud permission. The adapter enforces ZDR and denies provider data collection per request.
+
+- **Why manual:** Requires personal developer account authentication, key revocation, and replacement key generation. Gemini and NVIDIA are disabled by application policy and require no keys.
 - **Expected output:** `/api-usage` and `/health` report `api_key_configured: true`, enabling optional user-consented cloud verification fallback.
 - **Independent work status:** Local OCR, preprocessing, REST API, dashboard, and tests continue working 100% offline without keys.
 
@@ -45,13 +38,13 @@ All automated workspace setup, dependency resolution, public model/dataset downl
 
 ---
 
-## 4. Mendeley Full Dataset Archives (`BN-HTRd` & `BanglaWriting`)
+## 4. Mendeley Full Dataset Archives (`BN-HTRd` & `BanglaWriting`) — Completed
 
-- **Why manual:** Direct Mendeley CDN downloads (`public-files/.../file_downloaded`) returned `403 Forbidden` for automated HTTP clients (anti-bot protection).
+- **Status:** The supplied local archives are configured. BN-HTRd is linked without copying and indexed into 14,113 validated labeled lines; BanglaWriting contains 3,007 imported lines.
 - **Websites:**
   - **BN-HTRd (CC BY 4.0):** `https://data.mendeley.com/datasets/743k6dm543/4`
   - **BanglaWriting (CC BY-NC 3.0):** `https://data.mendeley.com/datasets/r43wkvdk4w/1`
-- **Instructions:** Download `BN-HTR_Dataset.zip` (2.49 GB) or `converted.zip` (126 MB) in your browser and place extracted archives under `datasets/raw/bnhtrd/` or `datasets/raw/banglawriting/`.
+- **No further action is required.** Keep the source folders in their current locations so the dataset junction remains valid.
 
 ---
 

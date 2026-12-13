@@ -21,6 +21,7 @@ export async function runOcr(params: {
   isSensitive: boolean;
   forceCloud: boolean;
   cloudProvider?: string;
+  localEngine: "orus" | "bengali_word_ocr";
 }) {
   const fd = new FormData();
   fd.append("file", params.file);
@@ -30,6 +31,7 @@ export async function runOcr(params: {
   fd.append("allow_cloud", String(params.allowCloud));
   fd.append("is_sensitive", String(params.isSensitive));
   fd.append("force_cloud", String(params.forceCloud));
+  fd.append("local_engine", params.localEngine);
   if (params.cloudProvider) {
     fd.append("cloud_provider", params.cloudProvider);
   }

@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from backend.app import create_app
 from engines.base import LinePrediction, OCRResult
 from engines.cloud_utils import CloudUsageStore
+from engines.bengali_word_ocr_engine import BengaliWordOCRReadinessError
 from engines.hybrid_router import HybridOCRPipeline, HybridRoutingConfig
 
 
@@ -52,6 +53,39 @@ class _StubOrus:
         )
 
 
+class _StubBengaliWord:
+    name = "bengali_word_ocr"
+
+    def health_check(self):
+        return {"engine": self.name, "offline_ready": True}
+
+    def recognize(self, image_bgr, mode="page", **kwargs):
+        return OCRResult(
+            engine=self.name,
+            model_version="bengali-word-test",
+            language="bn",
+            text_verbatim="নির্বাচিত বাংলা মডেল",
+            text_normalized="নির্বাচিত বাংলা মডেল",
+            lines=[
+                LinePrediction(
+                    bbox=[5.0, 5.0, 120.0, 35.0],
+                    text="নির্বাচিত বাংলা মডেল",
+                    conf=0.87,
+                    confidence_calibrated=False,
+                    lang="bn",
+                )
+            ],
+            handwritten="Yes",
+            mean_confidence=0.87,
+            latency_ms={"total": 10.0},
+        )
+
+
+class _UnavailableBengaliWord(_StubBengaliWord):
+    def recognize(self, image_bgr, mode="page", **kwargs):
+        raise BengaliWordOCRReadinessError("test model is not ready")
+
+
 def _png_bytes() -> bytes:
     img = np.full((60, 160, 3), 245, dtype=np.uint8)
     cv2.putText(img, "Test", (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (10, 10, 10), 2)
@@ -66,29 +100,68 @@ def test_rest_api_endpoints_and_security(tmp_path, monkeypatch):
     store = CloudUsageStore(db_path=db_path)
     pipeline = HybridOCRPipeline(
         orus_engine=_StubOrus(),  # type: ignore
+        bengali_word_engine=_StubBengaliWord(),  # type: ignore
         usage_store=store,
         routing_config=HybridRoutingConfig(offline_mode=True),
     )
     app = create_app(db_path=db_path, pipeline=pipeline)
     client = TestClient(app)
 
-    assert client.get("/health").status_code == 200
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert "openrouter" in health.json()["engines"]
+    assert health.json()["engines"]["bengali_word_ocr"]["offline_ready"] is True
+    assert "gemini" not in health.json()["engines"]
+    assert "nvidia" not in health.json()["engines"]
     assert client.get("/models").status_code == 200
     assert client.get("/metrics").status_code == 200
-    assert client.get("/api-usage").status_code == 200
+    api_usage = client.get("/api-usage")
+    assert api_usage.status_code == 200
+    assert set(api_usage.json()["providers"]) == {"openrouter"}
     assert client.get("/training/status").status_code == 200
 
     # Corrupt upload rejected
     bad = client.post("/ocr", files={"file": ("bad.png", b"corrupt", "image/png")})
     assert bad.status_code == 400
 
-    # Valid OCR upload
+    # Invalid cloud_provider rejected
     png = _png_bytes()
+    bad_prov = client.post(
+        "/ocr",
+        files={"file": ("sample.png", io.BytesIO(png), "image/png")},
+        data={"cloud_provider": "invalid_provider"},
+    )
+    assert bad_prov.status_code == 400
+    for blocked_provider in ("gemini", "nvidia"):
+        blocked = client.post(
+            "/ocr",
+            files={"file": ("sample.png", io.BytesIO(png), "image/png")},
+            data={"cloud_provider": blocked_provider},
+        )
+        assert blocked.status_code == 400
+
+    bad_local = client.post(
+        "/ocr",
+        files={"file": ("sample.png", io.BytesIO(png), "image/png")},
+        data={"local_engine": "unknown"},
+    )
+    assert bad_local.status_code == 400
+
+    # Valid OCR upload
     ok = client.post("/ocr", files={"file": ("sample.png", io.BytesIO(png), "image/png")})
     assert ok.status_code == 200
     data = ok.json()
     assert data["final_text_verbatim"] == "বাংলা ও English"
     assert data["human_verified"] is False
+
+    selected = client.post(
+        "/ocr",
+        files={"file": ("sample.png", io.BytesIO(png), "image/png")},
+        data={"local_engine": "bengali_word_ocr", "mode": "line"},
+    )
+    assert selected.status_code == 200
+    assert selected.json()["chosen_source"] == "local:bengali_word_ocr"
+    assert selected.json()["final_text_verbatim"] == "নির্বাচিত বাংলা মডেল"
 
     # Batch OCR
     batch = client.post(
@@ -101,6 +174,33 @@ def test_rest_api_endpoints_and_security(tmp_path, monkeypatch):
     assert batch.status_code == 200
     assert batch.json()["items"][0]["ok"] is True
     assert batch.json()["items"][1]["ok"] is False
+
+    selected_batch = client.post(
+        "/ocr/batch",
+        files=[("files", ("a.png", io.BytesIO(png), "image/png"))],
+        data={"local_engine": "bengali_word_ocr", "mode": "line"},
+    )
+    assert selected_batch.status_code == 200
+    assert selected_batch.json()["items"][0]["result"]["chosen_source"] == "local:bengali_word_ocr"
+
+    # Optional-engine readiness failures are explicit for single and batch calls.
+    original_bengali = app.state.htr_state.pipeline.bengali_word
+    app.state.htr_state.pipeline.bengali_word = _UnavailableBengaliWord()
+    unavailable = client.post(
+        "/ocr",
+        files={"file": ("sample.png", io.BytesIO(png), "image/png")},
+        data={"local_engine": "bengali_word_ocr", "mode": "line"},
+    )
+    assert unavailable.status_code == 503
+    assert "not ready" in unavailable.json()["detail"]
+    unavailable_batch = client.post(
+        "/ocr/batch",
+        files=[("files", ("a.png", io.BytesIO(png), "image/png"))],
+        data={"local_engine": "bengali_word_ocr", "mode": "line"},
+    )
+    assert unavailable_batch.status_code == 200
+    assert unavailable_batch.json()["items"][0]["error_type"] == "engine_not_ready"
+    app.state.htr_state.pipeline.bengali_word = original_bengali
 
     # Verify endpoint
     v = client.post(
@@ -119,6 +219,7 @@ def test_rest_api_endpoints_and_security(tmp_path, monkeypatch):
             "bbox": [5.0, 5.0, 120.0, 35.0],
             "local_prediction": "বাংলা ও English",
             "corrected_text": "বাংলা ও English",
+            "source_model": data["provenance"]["local_primary"]["model_version"],
             "verification_status": "verified",
             "consent_given": False,  # no consent -> must NOT be training eligible
             "training_eligible": True,

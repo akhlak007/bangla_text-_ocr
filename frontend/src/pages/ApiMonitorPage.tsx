@@ -28,16 +28,15 @@ export function ApiMonitorPage() {
     }
   }
 
-  const nvidiaStats = data?.usage.by_provider["nvidia_nemotron"];
-  const geminiStats = data?.usage.by_provider["gemini_vision"];
+  const openrouterStats = data?.usage.by_provider["openrouter"];
 
   return (
     <div>
       <div className="page-header">
         <div>
-          <h2>Cloud API Monitor &amp; Offline Switch</h2>
+          <h2>OpenRouter API Monitor &amp; Offline Switch</h2>
           <p>
-            Track free-tier rate limits, response cache hits, failures, and force full offline mode.
+            Track OpenRouter rate limits, response cache hits, failures, and force full offline mode.
           </p>
         </div>
         <div className="row-flex">
@@ -60,38 +59,21 @@ export function ApiMonitorPage() {
 
       {error ? <div className="alert alert-error">{error}</div> : null}
 
-      <div className="grid-3" style={{ marginBottom: 18 }}>
+      <div className="grid-2" style={{ marginBottom: 18 }}>
         <div className="card">
-          <h3>Google Gemini Vision</h3>
+          <h3>OpenRouter Vision</h3>
           <div className="muted">
-            Key configured: <strong>{data?.providers?.gemini?.api_key_configured ? "Yes" : "No"}</strong>
+            Key configured: <strong>{data?.providers?.openrouter?.api_key_configured ? "Yes" : "No"}</strong>
           </div>
           <div className="muted">
-            Model: <strong>{String(data?.providers?.gemini?.configured_model ?? "-")}</strong>
+            Model: <strong>{String(data?.providers?.openrouter?.model_id ?? "-")}</strong>
           </div>
           <div className="muted" style={{ marginTop: 8 }}>
-            Today: {geminiStats?.today_calls ?? 0} / {data?.limits?.gemini?.max_rpd ?? 0} RPD |{" "}
-            {geminiStats?.minute_calls ?? 0} / {data?.limits?.gemini?.max_rpm ?? 0} RPM
+            Today: {openrouterStats?.today_calls ?? 0} / {data?.limits?.openrouter?.max_rpd ?? 0} RPD |{" "}
+            {openrouterStats?.minute_calls ?? 0} / {data?.limits?.openrouter?.max_rpm ?? 0} RPM
           </div>
           <div className="muted">
-            Cache hits: {geminiStats?.cache_hits ?? 0} | Failures: {geminiStats?.failures ?? 0}
-          </div>
-        </div>
-
-        <div className="card">
-          <h3>NVIDIA Nemotron 3.5 Parse</h3>
-          <div className="muted">
-            Key configured: <strong>{data?.providers?.nvidia?.api_key_configured ? "Yes" : "No"}</strong>
-          </div>
-          <div className="muted">
-            Model: <strong>{String(data?.providers?.nvidia?.model_id ?? "-")}</strong>
-          </div>
-          <div className="muted" style={{ marginTop: 8 }}>
-            Today: {nvidiaStats?.today_calls ?? 0} / {data?.limits?.nvidia?.max_rpd ?? 0} RPD |{" "}
-            {nvidiaStats?.minute_calls ?? 0} / {data?.limits?.nvidia?.max_rpm ?? 0} RPM
-          </div>
-          <div className="muted">
-            Cache hits: {nvidiaStats?.cache_hits ?? 0} | Failures: {nvidiaStats?.failures ?? 0}
+            Cache hits: {openrouterStats?.cache_hits ?? 0} | Failures: {openrouterStats?.failures ?? 0}
           </div>
         </div>
 

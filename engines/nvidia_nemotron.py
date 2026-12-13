@@ -15,6 +15,7 @@ from engines.cloud_utils import (
     CloudRateLimitError,
     CloudUsageStore,
     encode_png_bytes,
+    make_attempt_recorder,
     retry_with_backoff,
 )
 from verification.bengali_text import detect_script, format_ocr_outputs
@@ -109,13 +110,6 @@ class NvidiaNemotronEngine(BaseOCREngine):
             self.usage_store.record_usage(self.name, self.model_id, status="ok", cached=True)
             return self._parse_payload(cached_payload, latency_ms=0.0, cached=True)
 
-        allowed, reason = self.usage_store.check_rate_limits(self.name, self.max_rpm, self.max_rpd)
-        if not allowed:
-            self.usage_store.record_usage(
-                self.name, self.model_id, status="rate_limited", http_status=429, error_code="local_rate_limit"
-            )
-            raise CloudRateLimitError(reason or "NVIDIA rate limit exceeded")
-
         t0 = time.perf_counter()
 
         def _call() -> tuple[int, dict[str, Any]]:
@@ -147,6 +141,9 @@ class NvidiaNemotronEngine(BaseOCREngine):
                 max_retries=self.max_retries,
                 base_delay=1.0,
                 should_retry=lambda e: isinstance(e, (_TransientHTTPError, httpx.TimeoutException, httpx.TransportError)),
+                on_attempt=make_attempt_recorder(
+                    self.usage_store, self.name, self.model_id, self.max_rpm, self.max_rpd
+                ),
             )
         except Exception as exc:
             latency = round(1000.0 * (time.perf_counter() - t0), 2)
@@ -160,13 +157,19 @@ class NvidiaNemotronEngine(BaseOCREngine):
                 http_status=http_status,
                 latency_ms=latency,
                 error_code=type(exc).__name__,
+                counts_toward_quota=False,
             )
             raise
 
         latency = round(1000.0 * (time.perf_counter() - t0), 2)
         self.usage_store.put_cached(cache_key, self.name, self.model_id, img_sha, payload)
         self.usage_store.record_usage(
-            self.name, self.model_id, status="ok", http_status=status_code, latency_ms=latency
+            self.name,
+            self.model_id,
+            status="ok",
+            http_status=status_code,
+            latency_ms=latency,
+            counts_toward_quota=False,
         )
         return self._parse_payload(payload, latency_ms=latency, cached=False)
 

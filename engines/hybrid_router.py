@@ -5,15 +5,15 @@ import hashlib
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from engines.base import OCRResult
+from engines.bengali_word_ocr_engine import BengaliWordOCREngine
 from engines.cloud_utils import CloudUsageStore, encode_png_bytes
-from engines.gemini_vision import GeminiVisionEngine
 from engines.gradet_engine import GraDeTHTREngine
-from engines.nvidia_nemotron import NvidiaNemotronEngine
+from engines.openrouter_vision import OpenRouterVisionEngine
 from engines.orus_engine import OrusOCREngine
 from preprocessing.pipeline import PreprocessConfig, Preprocessor
 from verification.bengali_text import (
@@ -24,6 +24,13 @@ from verification.bengali_text import (
     is_garbled_or_unrecognized,
 )
 
+if TYPE_CHECKING:
+    from engines.gemini_vision import GeminiVisionEngine
+    from engines.nvidia_nemotron import NvidiaNemotronEngine
+
+SUPPORTED_CLOUD_PROVIDERS = ("openrouter",)
+SUPPORTED_LOCAL_ENGINES = ("orus", "bengali_word_ocr")
+
 
 @dataclass
 class HybridRoutingConfig:
@@ -31,7 +38,7 @@ class HybridRoutingConfig:
     conf_low: float = 0.70
     unreadable_conf_threshold: float = 0.40
     disagreement_cer_threshold: float = 0.25
-    cloud_priority: list[str] = field(default_factory=lambda: ["gemini", "nvidia"])
+    cloud_priority: list[str] = field(default_factory=lambda: ["openrouter"])
     offline_mode: bool = True
     allow_cloud_default: bool = False
 
@@ -42,18 +49,24 @@ class HybridOCRPipeline:
     def __init__(
         self,
         orus_engine: OrusOCREngine | None = None,
+        bengali_word_engine: BengaliWordOCREngine | None = None,
         gradet_engine: GraDeTHTREngine | None = None,
         nvidia_engine: NvidiaNemotronEngine | None = None,
         gemini_engine: GeminiVisionEngine | None = None,
+        openrouter_engine: OpenRouterVisionEngine | None = None,
         preprocessor: Preprocessor | None = None,
         routing_config: HybridRoutingConfig | None = None,
         usage_store: CloudUsageStore | None = None,
     ):
         self.usage_store = usage_store or CloudUsageStore()
         self.orus = orus_engine or OrusOCREngine()
+        self.bengali_word = bengali_word_engine or BengaliWordOCREngine()
         self.gradet = gradet_engine or GraDeTHTREngine()
-        self.nvidia = nvidia_engine or NvidiaNemotronEngine(usage_store=self.usage_store)
-        self.gemini = gemini_engine or GeminiVisionEngine(usage_store=self.usage_store)
+        # Retained only as optional compatibility handles for isolated adapter tests.
+        # Application routing never constructs or invokes these providers.
+        self.nvidia = nvidia_engine
+        self.gemini = gemini_engine
+        self.openrouter = openrouter_engine or OpenRouterVisionEngine(usage_store=self.usage_store)
         self.preprocessor = preprocessor or Preprocessor(PreprocessConfig.from_preset("safe_hybrid"))
         self.config = routing_config or HybridRoutingConfig()
 
@@ -106,7 +119,19 @@ class HybridOCRPipeline:
         force_cloud: bool = False,
         use_secondary_local: bool = False,
         cloud_provider: str | None = None,
+        local_engine: str = "orus",
     ) -> dict[str, Any]:
+        if local_engine not in SUPPORTED_LOCAL_ENGINES:
+            raise ValueError(
+                f"Unsupported local_engine '{local_engine}'. "
+                f"Must be one of: {', '.join(SUPPORTED_LOCAL_ENGINES)}."
+            )
+        if cloud_provider and cloud_provider not in SUPPORTED_CLOUD_PROVIDERS:
+            raise ValueError(
+                f"Unsupported cloud_provider '{cloud_provider}'. "
+                f"Must be one of: {', '.join(SUPPORTED_CLOUD_PROVIDERS)}."
+            )
+
         t_start = time.perf_counter()
         active_offline = self.config.offline_mode if offline_mode is None else offline_mode
         cloud_allowed = self.config.allow_cloud_default if allow_cloud is None else allow_cloud
@@ -122,8 +147,13 @@ class HybridOCRPipeline:
         prep = preproc.process(source)
         image_sha256 = hashlib.sha256(encode_png_bytes(prep.original_bgr)).hexdigest()
 
-        # 1. Primary local OCR (Orus)
-        local_result = self.orus.recognize(prep.processed_bgr, mode=mode, fast=fast)
+        # 1. Selected primary local OCR (Orus remains the default)
+        local_engines = {
+            "orus": self.orus,
+            "bengali_word_ocr": self.bengali_word,
+        }
+        primary_engine = local_engines[local_engine]
+        local_result = primary_engine.recognize(prep.processed_bgr, mode=mode, fast=fast)
 
         # 2. Optional secondary local OCR (GraDeT-HTR, only if available & requested)
         secondary_result: OCRResult | None = None
@@ -155,8 +185,9 @@ class HybridOCRPipeline:
         )
         if should_try_cloud:
             providers = [cloud_provider] if cloud_provider else list(self.config.cloud_priority)
+            engines = {"openrouter": self.openrouter}
             for prov in providers:
-                engine = self.gemini if prov == "gemini" else self.nvidia if prov == "nvidia" else None
+                engine = engines.get(prov)
                 if engine is None:
                     continue
                 cloud_attempted = True
@@ -173,7 +204,7 @@ class HybridOCRPipeline:
                         best_cloud_provider = prov
                         break
                 except Exception as exc:
-                    cloud_errors[prov] = f"{type(exc).__name__}: {exc}"
+                    cloud_errors[prov] = f"{type(exc).__name__}: {str(exc)[:200]}"
 
         # 5. Uncertainty analysis & cross-output verification
         line_dicts = [ln.to_dict() for ln in local_result.lines]
@@ -191,7 +222,11 @@ class HybridOCRPipeline:
         mean_conf = local_result.mean_confidence
         if (
             best_cloud_text
-            and (not local_text or (mean_conf is not None and mean_conf < self.config.conf_low))
+            and (
+                force_cloud
+                or not local_text
+                or (mean_conf is not None and mean_conf < self.config.conf_low)
+            )
         ):
             chosen_text = best_cloud_text
             chosen_source = f"cloud:{best_cloud_provider}"

@@ -16,18 +16,8 @@ Verified on 2026-12-11 against the current official pages.
 - The official README confirms the grapheme tokenizer, decoder-only transformer, sample training flow, and inference command.
 - Official recognition weights and full synthetic data require an email request and are limited to academic/research use. The local adapter and compact smoke trainer are therefore verified, but no official pretrained accuracy is claimed.
 
-## NVIDIA Nemotron 3.5 Parse
+## Cloud Routing Policy
 
-- Official model/API page: https://build.nvidia.com/nvidia/nemotron-3.5-parse/apireference
-- Current page identifies it as a free endpoint for extracting text, tables, and document layout from page images.
-- NVIDIA states that trial inputs/outputs may be recorded and warns against confidential or personal data. The adapter therefore remains opt-in and blocked by offline/privacy policy unless the caller explicitly allows cloud use.
-- Live validation is blocked until the user supplies `NVIDIA_API_KEY`; request/response, retry, quota, cache, and fallback behavior are covered by mocked tests.
-
-## Google Gemini
-
-- Current models: https://ai.google.dev/gemini-api/docs/models
-- Image input: https://ai.google.dev/gemini-api/docs/image-understanding
-- Pricing and free-tier terms: https://ai.google.dev/gemini-api/docs/pricing
-- `gemini-2.5-flash` is deprecated for new selection. Current preferred discovery order is `gemini-3.5-flash-lite`, `gemini-3.8-flash`, `gemini-4-hydrogen`, then `gemini-3.6-flash`.
-- The official pricing page currently lists free-tier text/image input for the preferred Flash models. Availability is still discovered dynamically through `models.list()` because model access and quotas vary by account and can change.
-- Live validation is blocked until the user supplies `GEMINI_API_KEY`; discovery, request, cache, quota, and fallback behavior are covered by mocked tests.
+- OpenRouter is the only cloud service exposed by application routing, API health/usage, configuration, dashboard controls, setup scripts, and benchmarks.
+- Direct Gemini and NVIDIA access is disabled. Their adapter modules remain only for isolated compatibility tests and are not constructed by the application.
+- OpenRouter requires explicit per-request consent, disabled offline mode, HTTPS `openrouter.ai` endpoint allowlisting, ZDR, denied provider data collection, and an atomically reserved quota slot for every outbound attempt.

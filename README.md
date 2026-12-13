@@ -2,7 +2,7 @@
 
 A local-first Bengali handwriting recognition system for line images and full pages. It includes CPU inference, optional cloud verification, Bengali-aware evaluation, human corrections, fine-tuning utilities, a FastAPI service, and a React dashboard.
 
-The default path is private and offline. Cloud providers are never required for local OCR and are used only when explicitly enabled.
+The default path is private and offline. OpenRouter is the only application cloud route and is used only when explicitly enabled; local OCR never requires it.
 
 ## Windows quick start
 
@@ -29,48 +29,71 @@ python -m pip install -e . --no-deps
 ```
 
 ```python
-from adaptive_bangla_htr import BanglaHTR
+from adaptive_bangla_htr import BanglaHTR, RecognitionConfig
 
 ocr = BanglaHTR()  # offline_mode=True and allow_cloud=False by default
 result = ocr.recognize("handwritten-page.jpg", mode="page")
 print(result["final_text_verbatim"])
 ```
 
+Select the offline DenseNet121 + BiGRU Bengali word recognizer when desired:
+
+```python
+ocr = BanglaHTR(RecognitionConfig(local_engine="bengali_word_ocr"))
+result = ocr.recognize("handwritten-line.jpg", mode="line")
+```
+
+Or override the configured engine for one call with `local_engine="orus"` or
+`local_engine="bengali_word_ocr"`. Orus remains the default.
+
 The installed package also provides an offline command:
 
 ```powershell
 bangla-htr handwritten-page.jpg --mode page --json
+bangla-htr handwritten-line.jpg --mode line --local-engine bengali_word_ocr --json
 ```
 
 The `source` may be a filesystem path, encoded image bytes, or an OpenCV-style NumPy array. Use `mode="line"` for an already cropped text line. The default `auto` preprocessing uses the measured `raw` preset for line crops and `safe_hybrid` for full pages.
 
-To allow cloud fallback, construct `RecognitionConfig(offline_mode=False, allow_cloud=True)` and supply the relevant key. Sensitive inputs remain protected by the per-call consent controls.
+The Bengali Word OCR engine requires its cloned SavedModel plus TensorFlow. Install the optional runtime with `python -m pip install -r requirements-bengali-word-ocr.txt` (or `python -m pip install -e ".[bengali-word-ocr]"`), then clone the model repository into `third_party/bengali_word_ocr`. The vocabulary is included in built packages. For a model stored elsewhere, set `BENGALI_WORD_OCR_WEIGHTS_DIR`; `BENGALI_WORD_OCR_VOCAB_PATH` and `BENGALI_WORD_OCR_THREADS` are optional overrides. In the dashboard, choose it from **Playground → Local Engine**; it runs fully offline.
+
+To allow OpenRouter fallback, construct `RecognitionConfig(offline_mode=False, allow_cloud=True)` and supply a replacement OpenRouter key. Sensitive inputs remain protected by the per-call consent controls.
 
 ## Configuration and optional services
 
 Runtime defaults are documented in `configs/default.yaml`. Copy `.env.example` to `.env` and edit only the settings you need.
 
-- `GEMINI_API_KEY`: optional Gemini image-capable model discovery and recognition.
-- `NVIDIA_API_KEY`: optional NVIDIA Nemotron Parse recognition.
+- `OPENROUTER_API_KEY`: optional OpenRouter vision OCR. Use only a newly generated key that has never been exposed.
 - `OCR_ADMIN_TOKEN`: required for feedback review/images, model activation, and training start/cancel endpoints.
 - `CORS_ALLOW_ORIGINS`: comma-separated trusted dashboard origins; defaults to local development origins.
 - `HF_TOKEN`: optional access to datasets or models whose owners require authentication.
 
 Do not commit `.env`. Cloud requests can incur provider-side data handling and quota implications; the dashboard and Python API keep cloud use disabled unless explicitly allowed.
 
+OpenRouter requests require Zero Data Retention and deny provider data collection per request. The endpoint must remain HTTPS on `openrouter.ai`; non-allowlisted hosts are rejected so the key cannot be redirected. Local images are sent as base64 only after offline mode is disabled and the request explicitly permits cloud processing.
+
+After storing a newly generated key in `.env`, check configuration without a network call, then explicitly run one non-sensitive sample:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\smoke_openrouter.py
+.\.venv\Scripts\python.exe scripts\smoke_openrouter.py --live
+```
+
 ### External source setup
 
-Orus V0, Git Xet, Hugging Face datasets, and the NVIDIA configuration can be prepared together with:
+Orus V0, Git Xet, and Hugging Face datasets can be prepared together with:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\setup_external_sources.ps1
 ```
 
-For the gated `shaoncsecu/BN-HTRd_Splitted` and `meharuhanzz/OCR-Bench1000-Bengali` repositories, first accept their access conditions on Hugging Face, then put a read-only `HF_TOKEN` in `.env` and rerun the command. To test the public NVIDIA sample after setting `NVIDIA_API_KEY`:
+For the gated `shaoncsecu/BN-HTRd_Splitted` and `meharuhanzz/OCR-Bench1000-Bengali` repositories, first accept their access conditions on Hugging Face, then put a read-only `HF_TOKEN` in `.env` and rerun the command.
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\smoke_nvidia.py --live
+.\.venv\Scripts\python.exe scripts\import_bnhtrd_full.py --source "C:\Users\HP\Downloads\BN-HTR_Dataset"
 ```
+
+The full local BN-HTRd import uses a directory junction rather than copying the archive. Its validated 14,113-line, writer-disjoint manifest is under `datasets/processed/bnhtrd_full/`; source anomalies and exclusions are recorded in `validation.json`.
 
 ## Verification commands
 
@@ -109,7 +132,7 @@ Public feedback submission accepts only the SHA-256 identifier of an image alrea
 ## Project map
 
 - `adaptive_bangla_htr/`: stable reusable Python interface.
-- `engines/`: Orus, GraDeT, Gemini, NVIDIA, and hybrid routing.
+- `engines/`: selectable Orus and Bengali Word OCR local engines, GraDeT, OpenRouter, legacy isolated cloud adapters, and hybrid routing.
 - `preprocessing/`: EXIF, resize, deskew, quality checks, enhancement, and segmentation.
 - `verification/`: Bengali normalization, alignment, uncertainty, CER/WER/GER/conjunct metrics.
 - `backend/`: FastAPI service, SQLite persistence, and remote/local client.
@@ -120,7 +143,7 @@ Public feedback submission accepts only the SHA-256 identifier of an image alrea
 
 ## Known external blockers
 
-Official GraDeT recognition weights require author approval. Some Hugging Face/Mendeley datasets require authentication, terms acceptance, or a browser download. Live cloud evaluation requires user-owned API keys. Full training requires authorization for a suitable GPU runtime. See `USER_ACTION_REQUIRED.md` for exact steps.
+Official GraDeT recognition weights require author approval. Some Hugging Face datasets require authentication and terms acceptance. Live OpenRouter evaluation requires a newly generated user-owned key. Full training requires authorization for a suitable GPU runtime. See `USER_ACTION_REQUIRED.md` for exact steps.
 
 ## Licenses
 

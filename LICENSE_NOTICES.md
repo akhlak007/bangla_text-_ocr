@@ -13,6 +13,7 @@ This project integrates open-source code, pretrained models, and research datase
 | **Indra OCR (`det.onnx`, `rec.onnx`)** | https://huggingface.co/datalab-to/indra-ocr | Indra OCR AI Pubs Open RAIL-M (modified) | Restricted | Must comply with Open RAIL-M use restrictions. |
 | **GraDeT-HTR (Code)** | https://github.com/mahmudulyeamim/GraDeT-HTR | MIT License | Yes (code) | Copyright (c) 2025 Md. Mahmudul Hasan. |
 | **GraDeT-HTR (Weights & Synthetic Data)** | Author request (`mahmudulyeamim@gmail.com`) | Academic / Research Only | **No** | Not publicly hosted; requires email request and explicit citation. |
+| **bengali_word_ocr (Code & SavedModel)** | https://github.com/QuwsarOhi/bengali_word_ocr | No explicit repository license found | **Do not assume permission** | Research implementation of the NCCC 2021 paper; obtain permission before redistribution or commercial use. Model was trained on non-commercial BanglaWriting data. |
 | **BN-DRISHTI (YOLOv5 detection weights)** | https://huggingface.co/crusnic/BN-DRISHTI | Check upstream repo / YOLOv5 GPL-3.0 | Restricted | YOLOv5 upstream uses GPL-3.0. |
 | **GlyphScribe** | https://github.com/tahsinchoudhury/GlyphScribe | MIT License | Yes (with font check) | Verify individual `.ttf` font licenses under `bangla_fonts/hw/` before commercial distribution. |
 
@@ -30,12 +31,13 @@ This project integrates open-source code, pretrained models, and research datase
 
 ## 3. Cloud APIs
 
-- **NVIDIA Nemotron 3.5 Parse (`nvidia/nemotron-3.5-parse`)**: Subject to NVIDIA NIM API Terms of Service and rate/quota limits. Disabled by default for sensitive documents.
-- **Google Gemini Vision API (`google-genai`)**: Subject to Google Gemini API Terms of Service. On the Free Tier, prompts and images may be logged/used by Google to improve products (except in EEA/UK/CH). Never send private/sensitive documents without explicit consent.
+- **OpenRouter Vision**: The only application cloud route. Subject to OpenRouter and selected model-provider terms, explicit consent, quota limits, ZDR, and denied provider data collection.
+- Direct NVIDIA and Gemini API routes are disabled by application policy.
 
 ## 4. Citation Attributions
 
 - Active benchmark weights: Orus-OCR-0.1-alpha — https://huggingface.co/mhabrar/Orus-OCR-V0
 - Requested/integrated successor code: Orus-OCR-1.0-alpha — https://github.com/Orus-Research/Orus-OCR-V1.0
 - GraDeT-HTR & GlyphScribe (Hasan, Choudhury, Hasan, Khan, EMNLP 2025 System Demonstrations, DOI: `10.18653/v1/2025.emnlp-demos.52`)
+- Bengali Word OCR (Safir, Ohi, Mridha, Monowar, Hamid, NCCC 2021, DOI: `10.1109/NCCC49330.2021.9428809`)
 - Indra OCR (Datalab) — https://huggingface.co/datalab-to/indra-ocr
